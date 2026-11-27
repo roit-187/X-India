@@ -17,7 +17,7 @@ import {
   AlertCircle,
   Lock,
 } from 'lucide-react';
-import { getPlayStoreUrl, trackPortfolioEvent } from '@/lib/portfolioAnalytics';
+import { getPlayStoreUrl, getPortfolioBannerVisit, trackPortfolioEvent } from '@/lib/portfolioAnalytics';
 import PortfolioProductAppActions from './PortfolioProductAppActions';
 
 export default function ContactRFQSection({ seller }) {
@@ -100,6 +100,7 @@ export default function ContactRFQSection({ seller }) {
           slug: seller.slug,
           company_fax: honeypot || undefined,
           fanOut,
+          bannerVisitId: getPortfolioBannerVisit(seller.slug),
         }),
       });
 
@@ -143,20 +144,16 @@ export default function ContactRFQSection({ seller }) {
         {/* Section Header */}
         <div className="portfolio-section-header">
           <div>
-            <div className="portfolio-section-eyebrow">
-              <PhoneCall size={13} />
-              <span>Direct Commercial Desk</span>
-            </div>
-            <h2 className="portfolio-section-title">Request Quotation & Contact Factory</h2>
+            <h2 className="portfolio-section-title">Send custom requirement</h2>
             <p className="portfolio-section-desc">
-              Connect with {seller.name} on XINDIA. A direct browser inquiry is available if you prefer.
+              Tell {seller.name} what you need and how to reach you.
             </p>
 
           </div>
         </div>
 
         {/* ─── Main 2-Column Contact & RFQ Grid ───────────────────────────────── */}
-        <PortfolioProductAppActions appUrl={appUrl} playStoreUrl={playStoreUrl || undefined} sellerSlug={seller.slug} listenForContact>
+        <PortfolioProductAppActions appUrl={appUrl} playStoreUrl={playStoreUrl || undefined} sellerSlug={seller.slug} listenForContact inlineForm>
         <motion.div
           className="portfolio-contact-split-grid"
           initial="hidden"
@@ -171,7 +168,7 @@ export default function ContactRFQSection({ seller }) {
                 <Sparkles size={18} color="var(--p-primary)" />
               </div>
               <div>
-                <h3 className="portfolio-rfq-title">Send Direct Factory RFQ</h3>
+                <h3 className="portfolio-rfq-title">Your requirements</h3>
                 <p className="portfolio-rfq-desc">Share your requirements with {seller.name} through XINDIA.</p>
               </div>
             </div>
@@ -352,7 +349,7 @@ export default function ContactRFQSection({ seller }) {
 
                 <button type="submit" disabled={submitting} className="portfolio-rfq-submit-btn">
                   <Send size={15} />
-                  <span>{submitting ? 'Dispatching to Factory Desk...' : 'Send Formal RFQ to Factory'}</span>
+                  <span>{submitting ? 'Sending…' : 'Send requirement'}</span>
                 </button>
 
                 <div className="portfolio-rfq-guarantee">

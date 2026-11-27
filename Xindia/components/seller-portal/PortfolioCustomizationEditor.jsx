@@ -21,6 +21,7 @@ const THEMES = [
   ['ocean', 'Ocean blue'],
   ['clay', 'Clay orange'],
 ];
+const LEADERSHIP_ROLES = ['Founder', 'Co-founder', 'Owner', 'Co-owner', 'CEO'];
 
 export default function PortfolioCustomizationEditor({ customization, portfolio, onSaved }) {
   const [theme, setTheme] = useState(customization?.theme || 'industrial');
@@ -31,6 +32,7 @@ export default function PortfolioCustomizationEditor({ customization, portfolio,
   const [hidden, setHidden] = useState(customization?.hiddenSections || []);
   const [products, setProducts] = useState([]);
   const [featured, setFeatured] = useState((customization?.featuredProductIds || []).map(String));
+  const [bannerDraft, setBannerDraft] = useState(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -49,6 +51,7 @@ export default function PortfolioCustomizationEditor({ customization, portfolio,
     setOrder([...current.filter((id) => DEFAULT_ORDER.includes(id)), ...DEFAULT_ORDER.filter((id) => !current.includes(id))]);
     setHidden(customization?.hiddenSections || []);
     setFeatured((customization?.featuredProductIds || []).map(String));
+    setBannerDraft(null);
   }, [customization]);
 
   const moveWithinPage = (id, direction, pageSections) => {
@@ -81,13 +84,19 @@ export default function PortfolioCustomizationEditor({ customization, portfolio,
   };
   const previewProducts = products.filter((product) => featured.includes(String(product._id)));
   const previewName = portfolio?.name || portfolio?.companyName || 'Your business name';
+  const banner = bannerDraft || customization?.banner || {};
+  const bannerProductId = featured[0] || '';
+  const editBanner = (patch) => setBannerDraft((current) => ({ ...(current || customization?.banner), ...patch }));
 
   const save = async () => {
     setSaving(true);
     setMessage('');
     try {
       const formData = new FormData();
-      formData.append('portfolioCustomization', JSON.stringify({ theme, sectionOrder: order, hiddenSections: hidden, featuredProductIds: featured }));
+      formData.append('portfolioCustomization', JSON.stringify({
+        theme, sectionOrder: order, hiddenSections: hidden, featuredProductIds: featured,
+        ...(bannerDraft && { banner: bannerDraft }),
+      }));
       const response = await fetch('/api/seller/portfolio', { method: 'PATCH', body: formData });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.message || 'Could not save your storefront settings.');
@@ -152,14 +161,39 @@ export default function PortfolioCustomizationEditor({ customization, portfolio,
           {products.map((product) => {
             const id = String(product._id);
             return (
-              <label key={id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                <input type="checkbox" checked={featured.includes(id)} disabled={!featured.includes(id) && featured.length >= 4} onChange={() => toggleFeatured(id)} />
-                <span>{product.name}</span>
-              </label>
+              <div key={id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <input type="checkbox" checked={featured.includes(id)} disabled={!featured.includes(id) && featured.length >= 4} onChange={() => toggleFeatured(id)} />
+                  <span>{product.name}</span>
+                </label>
+                {id === bannerProductId ? <strong>Banner product</strong> : featured.includes(id) && (
+                  <button type="button" className="seller-btn seller-btn-secondary" onClick={() => setFeatured((current) => [id, ...current.filter((value) => value !== id)])}>Use in banner</button>
+                )}
+              </div>
             );
           })}
         </div>
       )}
+      <h4 style={{ margin: '20px 0 8px', fontSize: 13 }}>Public banner</h4>
+      <div style={{ display: 'grid', gap: 8, maxWidth: 420, fontSize: 13 }}>
+        <label>Short name for the banner product (optional)
+          <input className="seller-input" maxLength={42} disabled={!bannerProductId}
+            placeholder="e.g. Industrial pallet rack"
+            value={banner.productLabelProductId === bannerProductId ? banner.productLabel || '' : ''}
+            onChange={(event) => editBanner({ productLabel: event.target.value, productLabelProductId: bannerProductId })} />
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <input type="checkbox" checked={banner.publishLeadership === true} onChange={(event) => editBanner({ publishLeadership: event.target.checked })} />
+          Show a name and role publicly on Behind the business
+        </label>
+        {banner.publishLeadership && <>
+          <label>Public name<input className="seller-input" maxLength={64} value={banner.leadershipName || ''} onChange={(event) => editBanner({ leadershipName: event.target.value })} /></label>
+          <label>Role<select className="seller-input" value={banner.leadershipRole || ''} onChange={(event) => editBanner({ leadershipRole: event.target.value })}>
+            <option value="">Choose a role</option>
+            {LEADERSHIP_ROLES.map((role) => <option key={role}>{role}</option>)}
+          </select></label>
+        </>}
+      </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 18 }}>
         <button type="button" className="seller-btn seller-btn-primary" disabled={saving} onClick={save}>
           {saving ? 'Saving…' : 'Save storefront settings'}

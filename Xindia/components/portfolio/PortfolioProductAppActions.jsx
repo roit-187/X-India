@@ -6,7 +6,7 @@ import { trackPortfolioEvent } from '@/lib/portfolioAnalytics';
 import PublicProductInquiryForm from './PublicProductInquiryForm';
 import './PortfolioContactActions.css';
 
-export default function PortfolioProductAppActions({ appUrl, playStoreUrl, sellerSlug, productId, product, children, listenForContact = false }) {
+export default function PortfolioProductAppActions({ appUrl, playStoreUrl, sellerSlug, productId, product, children, listenForContact = false, inlineForm = false }) {
   const [showGetApp, setShowGetApp] = useState(false);
   const [showDirectRfq, setShowDirectRfq] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -59,12 +59,12 @@ export default function PortfolioProductAppActions({ appUrl, playStoreUrl, selle
       if (event.key !== 'Escape') return;
       if (showGetApp) {
         setShowGetApp(false);
-        setShowDirectRfq(true);
+        if (!inlineForm) setShowDirectRfq(true);
       } else setShowDirectRfq(false);
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [showGetApp]);
+  }, [showGetApp, inlineForm]);
 
   const promptForApp = () => {
     trackPortfolioEvent(sellerSlug, 'contact_click', productId ? { productId } : {});
@@ -91,7 +91,7 @@ export default function PortfolioProductAppActions({ appUrl, playStoreUrl, selle
 
   const declineApp = () => {
     setShowGetApp(false);
-    setShowDirectRfq(true);
+    if (!inlineForm) setShowDirectRfq(true);
   };
 
   const openDirectRfq = () => {
@@ -106,7 +106,7 @@ export default function PortfolioProductAppActions({ appUrl, playStoreUrl, selle
       </div>
 
       {showForm && product && <div ref={formRef}><PublicProductInquiryForm product={product} sellerSlug={sellerSlug} /></div>}
-      {showForm && !product && children && <div ref={formRef}>{children}</div>}
+      {(inlineForm || showForm) && !product && children && <div ref={formRef}>{children}</div>}
 
       {showGetApp && (
         <div className="public-choice-backdrop" role="presentation" onClick={declineApp}>

@@ -434,6 +434,8 @@ export default function SellerPortfolioPage() {
               ['Portfolio views', stats.catalogViews],
               ['Product opens', stats.productClicks],
               ['RFQ starts', stats.rfqStarts],
+              ['Banner product opens', stats.bannerProductClicks],
+              ['Banner enquiries completed', stats.bannerCompletedInquiries],
               ['Contact actions', stats.contactClicks],
               ['Catalogue opens', stats.catalogueOpens],
               ['App handoff attempts', stats.appOpens],

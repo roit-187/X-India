@@ -1,5 +1,28 @@
 'use client';
 
+const bannerVisitLifetime = 30 * 60 * 1000;
+const bannerVisitKey = (slug) => `xindia:portfolio-banner:${slug}`;
+
+export function trackPortfolioBannerClick(slug, productId) {
+  if (!slug || typeof window === 'undefined') return;
+  const bannerVisitId = window.crypto?.randomUUID?.();
+  if (bannerVisitId) {
+    try {
+      window.sessionStorage.setItem(bannerVisitKey(slug), JSON.stringify({ id: bannerVisitId, at: Date.now() }));
+    } catch {}
+  }
+  trackPortfolioEvent(slug, productId ? 'product_click' : 'banner_visit', { productId, bannerVisitId });
+}
+
+export function getPortfolioBannerVisit(slug) {
+  if (!slug || typeof window === 'undefined') return undefined;
+  try {
+    const visit = JSON.parse(window.sessionStorage.getItem(bannerVisitKey(slug)));
+    if (visit && typeof visit.id === 'string' && Date.now() - visit.at < bannerVisitLifetime) return visit.id;
+  } catch {}
+  return undefined;
+}
+
 export function trackPortfolioEvent(slug, eventType, extra = {}) {
   if (!slug || typeof window === 'undefined' || process.env.NODE_ENV !== 'production') return;
   const params = new URLSearchParams(window.location.search);

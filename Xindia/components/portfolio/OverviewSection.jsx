@@ -3,18 +3,23 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import {
-  Sparkles,
   CheckCircle2,
 } from 'lucide-react';
+import { FactoryProfileDetails } from './FactorySection';
 
-export default function OverviewSection({ seller }) {
+export default function OverviewSection({ seller, showFactoryDetails = true }) {
   const about = seller.portfolioAbout || seller.description || '';
   const primaryProducts = Array.isArray(seller.primaryProducts) ? seller.primaryProducts.filter(Boolean) : [];
   const capabilities = Array.isArray(seller.capabilities)
     ? seller.capabilities.filter((capability) => typeof capability === 'string' && capability.trim())
     : [];
 
-  if (!about && primaryProducts.length === 0 && capabilities.length === 0) return null;
+  const facts = [
+    ['Business type', seller.businessType],
+    ['Legal entity', seller.legalStatus],
+    ['Established', seller.yearOfEstablishment],
+    ['State / UT', seller.stateName],
+  ].filter(([, value]) => Boolean(value));
 
   const itemVariants = {
     hidden: { opacity: 0, y: 20 },
@@ -27,20 +32,11 @@ export default function OverviewSection({ seller }) {
 
   return (
     <section id="overview" className="portfolio-section">
-      <div className="portfolio-container">
-        {/* Section Title */}
-        <div className="portfolio-section-header">
-          <div>
-            <div className="portfolio-section-eyebrow">
-              <Sparkles size={13} />
-              <span>Manufacturer Profile</span>
-            </div>
-            <h2 className="portfolio-section-title">Company Overview</h2>
-            <p className="portfolio-section-desc">
-              Company details and capabilities provided by this seller.
-            </p>
-          </div>
-        </div>
+      <div className="portfolio-container portfolio-company-details">
+        <h2 className="portfolio-section-title">Company profile</h2>
+        {facts.length > 0 && <dl className="portfolio-company-facts">
+          {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>}
 
         {about || primaryProducts.length > 0 ? (
           <motion.div
@@ -51,7 +47,6 @@ export default function OverviewSection({ seller }) {
             variants={itemVariants}
           >
             <div className="portfolio-about-card">
-              <h3 className="portfolio-card-heading">About the Company</h3>
               {about && <p className="portfolio-prose">{about}</p>}
 
               {primaryProducts.length > 0 && (
@@ -97,6 +92,7 @@ export default function OverviewSection({ seller }) {
             ))}
           </div>
         </motion.div>}
+        {showFactoryDetails && <FactoryProfileDetails seller={seller} />}
       </div>
     </section>
   );

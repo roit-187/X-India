@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Factory,
@@ -10,38 +10,35 @@ import {
   Globe2,
   Building,
   Maximize2,
+  Images,
   X,
   Video,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
 import YouTubePlayer from '@/components/common/YouTubePlayer';
+import { isValidYouTubeUrl } from '@/lib/youtube';
 import { resolveImageUrl } from '@/lib/image';
 import PortfolioImage from './PortfolioImage';
 
-export default function FactorySection({ seller }) {
-  const [selectedImageIndex, setSelectedImageIndex] = useState(null);
-
-  const rawPhotos = Array.isArray(seller.manufacturingPlants) && seller.manufacturingPlants.length > 0
-    ? seller.manufacturingPlants
-    : (Array.isArray(seller.factoryPhotos) && seller.factoryPhotos.length > 0
-      ? seller.factoryPhotos
-      : (Array.isArray(seller.gallery) ? seller.gallery : []));
-
-  const photos = rawPhotos
-    .map((p) => resolveImageUrl(p))
-    .filter(Boolean);
-
+export function FactoryProfileDetails({ seller }) {
   const factories = Array.isArray(seller.factories) ? seller.factories : [];
   const cleanExport = seller.exportPercentage
     ? `${String(seller.exportPercentage).replace(/%+$/, '')}%`
     : '';
-  const hasFactoryMetrics = Boolean(
-    seller.factorySize || seller.machinesCount > 0 || seller.employeesCount > 0 ||
-    seller.monthlyCapacity || cleanExport
-  );
+  const specs = [
+    [Factory, 'Facility size', seller.factorySize],
+    [Cpu, 'Industrial machines', seller.machinesCount > 0 ? seller.machinesCount : null],
+    [Users, 'Employees', seller.employeesCount > 0 ? seller.employeesCount : null],
+    [Layers, 'Monthly capacity', seller.monthlyCapacity],
+    [Globe2, 'Export share', cleanExport],
+  ].filter(([, , value]) => Boolean(value));
 
-  if (!hasFactoryMetrics && !seller.factoryVideo && !seller.aboutFactory && !factories.length && !photos.length) return null;
+  const videos = [
+    { url: seller.factoryVideo, title: 'Watch factory tour' },
+    { url: seller.introVideo, title: 'Watch company introduction' },
+  ].filter(({ url }, index, all) => isValidYouTubeUrl(url) && all.findIndex((video) => video.url === url) === index);
+  if (specs.length === 0 && videos.length === 0 && !seller.aboutFactory && !factories.length) return null;
 
   const itemVariants = {
     hidden: { opacity: 0, y: 20 },
@@ -53,111 +50,29 @@ export default function FactorySection({ seller }) {
   };
 
   return (
-    <section id="factory" className="portfolio-section">
-      <div className="portfolio-container">
-        {/* Section Header */}
-        <div className="portfolio-section-header">
-          <div>
-            <div className="portfolio-section-eyebrow">
-              <Factory size={13} />
-              <span>Plant & Infrastructure</span>
-            </div>
-            <h2 className="portfolio-section-title">Factory Infrastructure & Machinery</h2>
-            <p className="portfolio-section-desc">
-              Facilities, equipment, and capacity details provided by this seller.
-            </p>
+    <div className="portfolio-company-factory">
+      {specs.length > 0 && <>
+        <h3 className="portfolio-card-heading">Factory specs</h3>
+        <motion.dl className="portfolio-stats-grid" initial="hidden" whileInView="visible"
+          viewport={{ once: true, margin: '-35px' }} variants={{ visible: { transition: { staggerChildren: 0.06 } } }}>
+          {specs.map(([Icon, label, value]) => (
+            <motion.div key={label} variants={itemVariants} className="portfolio-stat-card">
+              <div className="portfolio-stat-icon-wrap" aria-hidden="true"><Icon size={19} /></div>
+              <div><dt className="portfolio-stat-label">{label}</dt><dd className="portfolio-stat-value">{value}</dd></div>
+            </motion.div>
+          ))}
+        </motion.dl>
+      </>}
+      {videos.map(({ url, title }) => (
+        <div className="portfolio-factory-video-card" key={title}>
+          <div className="portfolio-compact-video-header">
+            <Video size={15} aria-hidden="true" /> <span>{title}</span>
+          </div>
+          <div className="portfolio-compact-player-body">
+            <YouTubePlayer videoUrl={url} title={title} showThumbnailFirst />
           </div>
         </div>
-
-        {/* ─── 1. Plant Metrics Grid ────────────────────────────────────────── */}
-        <motion.div
-          className="portfolio-stats-grid"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-50px' }}
-          variants={{
-            visible: { transition: { staggerChildren: 0.08 } }
-          }}
-        >
-          {seller.factorySize && (
-            <motion.div variants={itemVariants} className="portfolio-stat-card">
-              <div className="portfolio-stat-icon-wrap" style={{ background: '#FEF3C7', color: '#F59E0B' }}>
-                <Factory size={20} />
-              </div>
-              <div>
-                <div className="portfolio-stat-value portfolio-mono">{seller.factorySize}</div>
-                <div className="portfolio-stat-label">Facility size</div>
-              </div>
-            </motion.div>
-          )}
-
-          {seller.machinesCount > 0 && (
-            <motion.div variants={itemVariants} className="portfolio-stat-card">
-              <div className="portfolio-stat-icon-wrap" style={{ background: '#EFF6FF', color: '#3B82F6' }}>
-                <Cpu size={20} />
-              </div>
-              <div>
-                <div className="portfolio-stat-value portfolio-mono">{seller.machinesCount}</div>
-                <div className="portfolio-stat-label">Industrial Machines</div>
-              </div>
-            </motion.div>
-          )}
-
-          {seller.employeesCount > 0 && (
-            <motion.div variants={itemVariants} className="portfolio-stat-card">
-              <div className="portfolio-stat-icon-wrap" style={{ background: '#ECFDF5', color: '#10B981' }}>
-                <Users size={20} />
-              </div>
-              <div>
-                <div className="portfolio-stat-value portfolio-mono">{seller.employeesCount}</div>
-                <div className="portfolio-stat-label">Employees</div>
-              </div>
-            </motion.div>
-          )}
-
-          {seller.monthlyCapacity && (
-            <motion.div variants={itemVariants} className="portfolio-stat-card">
-              <div className="portfolio-stat-icon-wrap" style={{ background: '#EEF2FF', color: '#6366F1' }}>
-                <Layers size={20} />
-              </div>
-              <div>
-                <div className="portfolio-stat-value portfolio-mono">{seller.monthlyCapacity}</div>
-                <div className="portfolio-stat-label">Monthly capacity</div>
-              </div>
-            </motion.div>
-          )}
-
-          {cleanExport && (
-            <motion.div variants={itemVariants} className="portfolio-stat-card">
-              <div className="portfolio-stat-icon-wrap" style={{ background: '#EEF2FF', color: '#6366F1' }}>
-                <Globe2 size={20} />
-              </div>
-              <div>
-                <div className="portfolio-stat-value portfolio-mono">{cleanExport}</div>
-                <div className="portfolio-stat-label">Export share · seller-provided</div>
-              </div>
-            </motion.div>
-          )}
-        </motion.div>
-
-        {/* ─── 2. Factory Tour Video ────────────────────────────────────────── */}
-        {seller.factoryVideo && (
-          <motion.div
-            className="portfolio-factory-video-card"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-50px' }}
-            variants={itemVariants}
-          >
-            <div className="portfolio-compact-video-header">
-              <Video size={15} color="var(--p-primary)" />
-              <span>Factory video</span>
-            </div>
-            <div className="portfolio-compact-player-body">
-              <YouTubePlayer videoUrl={seller.factoryVideo} title="Factory Tour" showThumbnailFirst />
-            </div>
-          </motion.div>
-        )}
+      ))}
 
         {/* ─── 3. Machinery Story & Process Capabilities ─────────────────────── */}
         {seller.aboutFactory && (
@@ -194,94 +109,72 @@ export default function FactorySection({ seller }) {
           </div>
         )}
 
-        {/* ─── 4. Factory Floor & Machinery Photo Gallery ────────────────────── */}
-        {photos.length > 0 && (
-          <div className="portfolio-gallery-section">
-            <div className="portfolio-gallery-header-row">
-              <h3 className="portfolio-card-heading" style={{ margin: 0 }}>
-                Business photos ({photos.length})
-              </h3>
-              <span className="portfolio-gallery-hint">Tap any photo to view high-res</span>
-            </div>
-            <div className="portfolio-gallery-grid">
-              {photos.map((photo, i) => (
-                <div
-                  key={i}
-                  className="portfolio-gallery-item"
-                  onClick={() => setSelectedImageIndex(i)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') setSelectedImageIndex(i);
-                  }}
-                >
-                  <PortfolioImage src={photo} alt={`Factory floor photo ${i + 1}`} className="portfolio-gallery-img" placeholderLabel="Factory image not provided" loading="lazy" />
-                  <div className="portfolio-gallery-overlay">
-                    <Maximize2 size={20} color="#FFFFFF" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+    </div>
+  );
+}
 
-        {/* Lightbox Modal with Carousel Arrows */}
-        {selectedImageIndex !== null && photos[selectedImageIndex] && (
-          <div className="product-lightbox-backdrop" onClick={() => setSelectedImageIndex(null)}>
-            <div className="product-lightbox-container" onClick={(e) => e.stopPropagation()}>
-              <button
-                type="button"
-                className="product-lightbox-close"
-                onClick={() => setSelectedImageIndex(null)}
-                aria-label="Close photo"
-              >
-                <X size={24} />
+export default function FactorySection({ seller }) {
+  const [activePhoto, setActivePhoto] = useState(null);
+  const viewer = useRef(null);
+  const rawPhotos = [seller.manufacturingPlants, seller.factoryPhotos, seller.gallery]
+    .find((items) => Array.isArray(items) && items.length) || [];
+  const photos = rawPhotos.map((photo) => resolveImageUrl(photo)).filter(Boolean);
+  if (!photos.length) return null;
+
+  function openPhoto(index) {
+    setActivePhoto(index);
+    viewer.current?.showModal();
+  }
+
+  function movePhoto(offset) {
+    setActivePhoto((index) => (index + offset + photos.length) % photos.length);
+  }
+
+  return (
+    <section id="factory" className="portfolio-section">
+      <div className="portfolio-container">
+        <div className="portfolio-factory-photos">
+          <div className="portfolio-factory-photos-heading">
+            <div><h2 className="portfolio-section-title">Factory photos</h2>
+              <p>Seller-provided · {photos.length} {photos.length === 1 ? 'photo' : 'photos'}</p></div>
+            {photos.length > 1 && <button type="button" onClick={() => openPhoto(0)}>
+              <Images size={16} aria-hidden="true" /> View all
+            </button>}
+          </div>
+          <button type="button" className="portfolio-factory-photo-lead" onClick={() => openPhoto(0)} aria-label="Enlarge factory photo 1">
+            <PortfolioImage src={photos[0]} loading="lazy" alt="" showPlaceholderText={false} />
+            <span><Maximize2 size={17} aria-hidden="true" /></span>
+          </button>
+          {photos.length > 1 && <div className="portfolio-factory-photo-thumbs">
+            {photos.slice(1, 3).map((photo, index) => (
+              <button key={index} type="button" onClick={() => openPhoto(index + 1)}
+                aria-label={index === 1 && photos.length > 3 ? 'Browse more factory photos' : 'Enlarge factory photo ' + (index + 2)}>
+                <PortfolioImage src={photo} loading="lazy" alt="" showPlaceholderText={false} />
+                {index === 1 && photos.length > 3 && <span>+{photos.length - 3}</span>}
               </button>
-
-              {photos.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    className="product-lightbox-nav prev"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedImageIndex((prev) => (prev - 1 + photos.length) % photos.length);
-                    }}
-                    aria-label="Previous photo"
-                  >
-                    <ChevronLeft size={28} />
-                  </button>
-                  <button
-                    type="button"
-                    className="product-lightbox-nav next"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedImageIndex((prev) => (prev + 1) % photos.length);
-                    }}
-                    aria-label="Next photo"
-                  >
-                    <ChevronRight size={28} />
-                  </button>
-                </>
-              )}
-
-              <PortfolioImage
-                src={photos[selectedImageIndex]}
-                alt="Factory floor high-res"
-                className="product-lightbox-img"
-                placeholderLabel="Factory image not provided"
-              />
-
-              {photos.length > 1 && (
-                <div className="product-lightbox-footer">
-                  <span>Business photo</span>
-                  <span>Photo {selectedImageIndex + 1} of {photos.length}</span>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+            ))}
+          </div>}
+        </div>
       </div>
+
+      <dialog ref={viewer} className="portfolio-factory-viewer" aria-label="Factory photos"
+        onClose={() => setActivePhoto(null)}
+        onClick={(event) => { if (event.target === event.currentTarget) viewer.current?.close(); }}
+        onKeyDown={({ key }) => {
+          if (photos.length > 1 && ['ArrowLeft', 'ArrowRight'].includes(key)) movePhoto(key === 'ArrowLeft' ? -1 : 1);
+        }}>
+        {activePhoto !== null && <>
+          <button type="button" className="product-lightbox-close" onClick={() => viewer.current?.close()} aria-label="Close photo">
+            <X size={22} />
+          </button>
+          <PortfolioImage src={photos[activePhoto]} alt={'Factory photo ' + (activePhoto + 1)} />
+          {photos.length > 1 && <div className="portfolio-factory-viewer-controls">
+            <button type="button" aria-label="Previous photo" onClick={() => movePhoto(-1)}><ChevronLeft size={22} /></button>
+            <span aria-live="polite">{activePhoto + 1} / {photos.length}</span>
+            <button type="button" aria-label="Next photo" onClick={() => movePhoto(1)}><ChevronRight size={22} /></button>
+          </div>}
+        </>}
+      </dialog>
     </section>
   );
 }

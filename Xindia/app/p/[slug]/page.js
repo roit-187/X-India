@@ -16,23 +16,25 @@ import ProductCatalogSection from '@/components/portfolio/ProductCatalogSection'
 import RatingsSection from '@/components/portfolio/RatingsSection';
 import OpportunitiesSection from '@/components/portfolio/OpportunitiesSection';
 import ContactRFQSection from '@/components/portfolio/ContactRFQSection';
-import FloatingQuickDock from '@/components/portfolio/FloatingQuickDock';
 import ViralShowroomFooter from '@/components/portfolio/ViralShowroomFooter';
 import PortfolioViewTracker from '@/components/portfolio/PortfolioViewTracker';
 import PortfolioInitialScroll from '@/components/portfolio/PortfolioInitialScroll';
 import PortfolioRouteMotion from '@/components/portfolio/PortfolioMotionProvider';
+import PortfolioBanner from '@/components/portfolio/PortfolioBanner';
+import { getPortfolioBannerSlides } from '@/lib/portfolioBanner';
 
 // Subscription validity and custom destinations must be checked for every request.
 export const dynamic = 'force-dynamic';
 
 export default async function SellerDigitalShowroomPage({ params, searchParams }) {
+  const source = typeof searchParams?.src === 'string' && ['qr', 'direct_share', 'app', 'search'].includes(searchParams.src)
+    ? searchParams.src
+    : '';
   const resolved = await getSellerDestination(params.slug);
   if (!resolved) notFound();
   if (resolved.destination && searchParams?.standard !== '1') {
     const destination = new URL(resolved.destination);
-    if (typeof searchParams?.src === 'string' && ['qr', 'direct_share', 'app', 'search'].includes(searchParams.src)) {
-      destination.searchParams.set('src', searchParams.src);
-    }
+    if (source) destination.searchParams.set('src', source);
     redirect(destination.href);
   }
   const seller = await getSeller(params.slug);
@@ -40,17 +42,20 @@ export default async function SellerDigitalShowroomPage({ params, searchParams }
 
   // Canonical redirection if accessed via MongoDB ObjectId instead of slug
   if (seller.slug && params.slug !== seller.slug && /^[0-9a-fA-F]{24}$/.test(params.slug)) {
-    const source = typeof searchParams?.src === 'string' && ['qr', 'direct_share', 'app', 'search'].includes(searchParams.src)
-      ? `?src=${encodeURIComponent(searchParams.src)}`
-      : '';
-    redirect(`/p/${encodeURIComponent(seller.slug)}${source}`);
+    const query = new URLSearchParams();
+    if (source) query.set('src', source);
+    if (searchParams?.standard === '1') query.set('standard', '1');
+    redirect(`/p/${encodeURIComponent(seller.slug)}${query.size ? '?' + query : ''}`);
   }
 
-  // Parallel data fetching for blazing fast performance
-  const [productsData, reviewsData, opportunityData] = await Promise.all([
+  const requestedCategory = typeof searchParams?.category === 'string' && /^[a-f\d]{24}$/i.test(searchParams.category)
+    ? searchParams.category.toLowerCase()
+    : '';
+  const [productsData, reviewsData, opportunityData, filteredData] = await Promise.all([
     getSellerProducts(params.slug, { page: 1, limit: 20 }),
     getSellerReviews(params.slug, { page: 1 }),
     getSellerOpportunities(params.slug),
+    requestedCategory ? getSellerProducts(params.slug, { category: requestedCategory }) : null,
   ]);
   const opportunities = opportunityData.opportunities || [];
 
@@ -60,17 +65,34 @@ export default async function SellerDigitalShowroomPage({ params, searchParams }
   const totalReviews = reviewsData?.totalReviews ?? 0;
   const hasReviews = reviews.length > 0 || totalReviews > 0;
   const totalProducts = productsData?.total ?? products.length;
+  const categories = productsData?.categories || [];
+  const selectedCategory = filteredData?.success && categories.some(({ id }) => id === requestedCategory)
+    ? requestedCategory
+    : 'ALL';
+  const catalogueData = selectedCategory === 'ALL' ? productsData : filteredData;
   const hasCataloguePdf = Boolean(seller?.catalogue?.pdfUrl || seller?.catalogue?.storageUrl);
   const hasProductsSection = products.length > 0 || totalProducts > 0 || hasCataloguePdf;
   const customization = seller.portfolioCustomization || {};
+  const showFactoryDetails = !customization.hiddenSections?.includes('factory');
+  const showRequirement = !customization.hiddenSections?.includes('contact');
+  const bannerQuery = new URLSearchParams();
+  for (const [key, value] of Object.entries(searchParams || {})) {
+    for (const entry of Array.isArray(value) ? value : [value]) {
+      if (typeof entry === 'string') bannerQuery.append(key, entry);
+    }
+  }
+  const slides = getPortfolioBannerSlides({ seller, products, totalProducts, searchParams: bannerQuery, showFactoryDetails });
   const allSections = {
-    overview: <OverviewSection seller={seller} />,
+    overview: <OverviewSection seller={seller} showFactoryDetails={showFactoryDetails} />,
     products: hasProductsSection ? (
       <ProductCatalogSection
-        products={products}
-        totalProducts={totalProducts}
-        categories={productsData?.categories || []}
+        key={selectedCategory}
+        products={catalogueData?.products || []}
+        totalProducts={catalogueData?.total}
+        categories={categories}
+        initialCategory={selectedCategory}
         seller={seller}
+        showRequirement={showRequirement}
       />
     ) : null,
     ratings: hasReviews ? (
@@ -99,9 +121,10 @@ export default async function SellerDigitalShowroomPage({ params, searchParams }
 
   return (
     <PortfolioRouteMotion pageKey="catalog">
-      <main className="portfolio-showroom-wrapper" data-theme={customization.theme || 'industrial'}>
+      <main className="portfolio-showroom-wrapper portfolio-catalogue-layout" data-theme={customization.theme || 'industrial'}>
       <PortfolioViewTracker slug={seller.slug || params.slug} />
       <PortfolioInitialScroll />
+      <div id="home"><PortfolioHero seller={seller} slug={params.slug} /></div>
       <PortfolioStickyNav
         seller={seller}
         slug={params.slug}
@@ -111,9 +134,12 @@ export default async function SellerDigitalShowroomPage({ params, searchParams }
         totalOpportunities={opportunityData.total || opportunities.length}
       />
 
-      <div id="home">
-        <PortfolioHero seller={seller} slug={params.slug} hasProductsSection={hasProductsSection} />
-      </div>
+      {slides.length > 0 && <PortfolioBanner slides={slides} sellerSlug={seller.slug || params.slug} />}
+      {!hasProductsSection && !hiddenSections.has('contact') && (
+        <div className="portfolio-container portfolio-standalone-requirement">
+          <a href="#contact" className="portfolio-custom-requirement">Send custom requirement</a>
+        </div>
+      )}
 
       {sectionOrder.map((id) => {
         if ((!['products', 'opportunities', 'overview'].includes(id) && hiddenSections.has(id)) || !allSections[id]) return null;
@@ -122,10 +148,6 @@ export default async function SellerDigitalShowroomPage({ params, searchParams }
 
       <PortfolioTrustSection seller={seller} />
 
-      {/* 9. Floating Bottom Quick Action Dock */}
-      <FloatingQuickDock seller={seller} slug={params.slug} />
-
-      {/* 10. Viral Growth Magnet Footer */}
       <ViralShowroomFooter seller={seller} />
       </main>
     </PortfolioRouteMotion>

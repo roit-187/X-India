@@ -9,16 +9,27 @@ import {
   Search,
   Sparkles,
   X,
-  Maximize2,
   FileText,
+  Building2,
+  Grid2X2,
+  Monitor,
+  Send,
+  ShieldCheck,
+  Wrench,
 } from 'lucide-react';
 import { resolveImageUrl } from '@/lib/image';
 import PortfolioImage from './PortfolioImage';
-import { getPortfolioVerificationSignals } from '@/lib/portfolioTrust';
 import { trackPortfolioEvent } from '@/lib/portfolioAnalytics';
 import './PortfolioCatalog.css';
 
-export default function ProductCatalogSection({ products = [], totalProducts = products.length, categories: initialCategories = [], seller }) {
+const categoryIcons = {
+  electronics: Zap,
+  'it-telecom': Monitor,
+  'construction-materials': Building2,
+  'hardware-machinery': Wrench,
+};
+
+export default function ProductCatalogSection({ products = [], totalProducts = products.length, categories: initialCategories = [], initialCategory = 'ALL', seller, showRequirement = true }) {
   const [catalogProducts, setCatalogProducts] = useState(products);
   const [categories, setCategories] = useState(initialCategories);
   const [totalProductCount, setTotalProductCount] = useState(totalProducts);
@@ -27,7 +38,7 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
   const firstFilterEffect = useRef(true);
 
@@ -123,6 +134,15 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
 
   const filteredProducts = catalogProducts;
 
+  const selectCategory = (category) => {
+    setSelectedCategory(category);
+    setSearchQuery('');
+    const url = new URL(window.location.href);
+    if (category === 'ALL') url.searchParams.delete('category');
+    else url.searchParams.set('category', category);
+    window.history.replaceState(window.history.state, '', url);
+  };
+
   const openProductDetails = (product) => {
     trackPortfolioEvent(seller?.slug, 'product_click', { productId: product._id });
     const source = new URLSearchParams(window.location.search).get('src');
@@ -144,47 +164,25 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
   return (
     <section id="products" className="portfolio-section">
       <div className="portfolio-container">
-        {/* Section Header */}
-        <div className="portfolio-section-header">
-          <div>
-            <div className="portfolio-section-eyebrow">
-              <Package size={13} />
-              <span>Seller catalogue</span>
+        {categories.length > 0 && (
+          <div className="portfolio-catalogue-categories">
+            <h2 className="portfolio-section-title">Catalogue</h2>
+            <div className="portfolio-catalogue-category-list">
+              {[{ id: 'ALL', name: 'All products' }, ...categories].map((category) => {
+                const Icon = category.id === 'ALL' ? Grid2X2 : categoryIcons[category.slug] || Package;
+                return (
+                  <button type="button" key={category.id} aria-pressed={selectedCategory === category.id}
+                    onClick={() => selectCategory(category.id)}>
+                    <span><Icon size={22} aria-hidden="true" /></span>
+                    {category.name}
+                  </button>
+                );
+              })}
             </div>
-            <h2 className="portfolio-section-title">Products from {seller?.name || 'this seller'}</h2>
-            <div className="portfolio-product-seller-trust">
-              {getPortfolioVerificationSignals(seller).map(({ id, title, icon: Icon }) => (
-                <span key={id}><Icon size={13} /> {title}</span>
-              ))}
-            </div>
-            <p className="portfolio-section-desc">
-              Product information and order details provided by this seller.
-            </p>
           </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            {catalogueUrl && (
-              <a
-                href={catalogueUrl}
-                onClick={() => trackPortfolioEvent(seller?.slug, 'catalogue_open')}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="portfolio-catalogue-badge-link"
-                title="View Full Product Catalogue"
-              >
-                <FileText size={13} />
-                <span>View Catalogue ↗</span>
-              </a>
-            )}
-            <a href="#contact" className="portfolio-rfq-badge-link">
-              <Sparkles size={13} />
-              <span>Custom Batch RFQ</span>
-            </a>
-          </div>
-        </div>
-
-        {/* ─── Search & Category Filters Bar ──────────────────────────────────── */}
-        <div className="portfolio-catalog-toolbar">
+        )}
+        <h2 className="portfolio-visually-hidden">Products</h2>
+        <div className="portfolio-catalog-toolbar portfolio-catalogue-toolbar">
           <div className="portfolio-search-box">
             <Search size={16} className="portfolio-search-icon" />
             <input
@@ -206,28 +204,16 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
             )}
           </div>
 
-          {categories.length > 0 && (
-            <div className="portfolio-category-tabs">
-              <button
-                type="button"
-                onClick={() => setSelectedCategory('ALL')}
-                className={`portfolio-category-pill ${selectedCategory === 'ALL' ? 'active' : ''}`}
-              >
-                All Products
-              </button>
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`portfolio-category-pill ${selectedCategory === cat.id ? 'active' : ''}`}
-                >
-                  {cat.name}
-                </button>
-              ))}
-            </div>
-          )}
+          {showRequirement && <a href="#contact" className="portfolio-custom-requirement">
+            <Send size={15} aria-hidden="true" /> Send custom requirement
+          </a>}
         </div>
+        {catalogueUrl && (
+          <a href={catalogueUrl} onClick={() => trackPortfolioEvent(seller?.slug, 'catalogue_open')}
+            target="_blank" rel="noopener noreferrer" className="portfolio-catalogue-badge-link">
+            <FileText size={14} aria-hidden="true" /> View catalogue PDF
+          </a>
+        )}
 
         {/* ─── Product Cards Grid ────────────────────────────────────────────── */}
         {(!filteredProducts || filteredProducts.length === 0) ? (
@@ -240,7 +226,7 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
                   ? 'No products found matching your search or category.'
                 : `${seller?.name || 'This seller'} has not added products yet.`}
             </div>
-            {catalogProducts.length === 0 && !hasMoreProducts && (
+            {showRequirement && catalogProducts.length === 0 && !hasMoreProducts && (
               <a href="#contact" className="portfolio-rfq-badge-link" style={{ marginTop: 14 }}>
                 Contact seller
               </a>
@@ -289,11 +275,11 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
                         placeholderLabel="Product image not provided"
                         loading="lazy"
                       />
-                      <span className="portfolio-product-view-badge">
-                        <Maximize2 size={12} />
-                        <span>Open product</span>
-                      </span>
                     </button>
+
+                    {seller?.verified === true && <span className="portfolio-card-verified">
+                      <ShieldCheck size={15} aria-hidden="true" /> <span>XINDIA Verified Seller</span>
+                    </span>}
 
                     {p.deliveryTimeConfirmed && p.deliveryTime && (
                       <div className="portfolio-product-dispatch-pill">

@@ -2,8 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { openSellerInApp } from '@/lib/portfolioAnalytics';
-import PortfolioImage from './PortfolioImage';
 import {
   Home,
   Package,
@@ -11,21 +9,21 @@ import {
   Star,
   Briefcase,
   PhoneCall,
-  Sparkles,
+  Building2,
 } from 'lucide-react';
 
 const SECTIONS = [
   { id: 'home', label: 'Home', icon: Home, page: 'catalog' },
   { id: 'products', label: 'Products', icon: Package },
-  { id: 'factory', label: 'Factory & Specs', icon: Factory, page: 'catalog' },
+  { id: 'overview', label: 'Company profile', icon: Building2, page: 'catalog' },
+  { id: 'factory', label: 'Factory photos', icon: Factory, page: 'catalog' },
   { id: 'ratings', label: 'Ratings & Reviews', icon: Star, page: 'catalog' },
   { id: 'opportunities', label: 'Opportunities', icon: Briefcase, page: 'catalog' },
   { id: 'contact', label: 'Contact & RFQ', icon: PhoneCall, page: 'catalog' },
 ];
 
 export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalog', totalProducts = 0, totalReviews = 0, totalOpportunities = 0 }) {
-  const hasProductsSection = totalProducts > 0 || Boolean(seller?.catalogue?.pdfUrl || seller?.catalogue?.storageUrl);
-  const [activeSection, setActiveSection] = useState(currentPage === 'home' ? 'home' : (hasProductsSection ? 'products' : 'home'));
+  const [activeSection, setActiveSection] = useState('home');
   const [isScrolled, setIsScrolled] = useState(false);
   const portfolioPath = `/p/${encodeURIComponent(seller?.slug || slug || '')}`;
   const factoryPhotos = Array.isArray(seller?.manufacturingPlants) && seller.manufacturingPlants.length > 0
@@ -33,12 +31,6 @@ export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalo
     : (Array.isArray(seller?.factoryPhotos) && seller.factoryPhotos.length > 0
       ? seller.factoryPhotos
       : (Array.isArray(seller?.gallery) ? seller.gallery : []));
-  const hasFactoryContent = Boolean(
-    seller?.factorySize || seller?.machinesCount > 0 || seller?.employeesCount > 0 ||
-    seller?.monthlyCapacity || seller?.exportPercentage || seller?.factoryVideo ||
-    seller?.aboutFactory || (Array.isArray(seller?.factories) && seller.factories.length > 0) || factoryPhotos.length > 0
-  );
-
   useEffect(() => {
     const handleScroll = () => {
       const scrollY = window.scrollY;
@@ -71,10 +63,10 @@ export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalo
   const visibleSections = [
     ...fixedSections,
     ...orderedOptionalSections.filter((section) => section.id === 'opportunities'),
-    ...orderedOptionalSections.filter((section) => section.id !== 'opportunities' && !hiddenSections.has(section.id)),
+    ...orderedOptionalSections.filter((section) => section.id !== 'opportunities' && (section.id === 'overview' || !hiddenSections.has(section.id))),
   ].filter((section) => {
     if (section.id === 'products') return totalProducts > 0 || hasCataloguePdf;
-    if (section.id === 'factory') return hasFactoryContent;
+    if (section.id === 'factory') return factoryPhotos.length > 0;
     if (section.id === 'opportunities') return totalOpportunities > 0;
     if (section.id === 'ratings') return totalReviews > 0;
     return true;
@@ -102,25 +94,17 @@ export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalo
       const offsetTop = elem.getBoundingClientRect().top + window.scrollY - navHeight - 8;
       const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
       window.scrollTo({
-        top: offsetTop,
+        top: Math.max(0, offsetTop),
         behavior,
       });
+      window.history.replaceState(window.history.state, '', '#' + section.id);
       setActiveSection(section.id);
     }
   };
 
   return (
-    <nav className={`portfolio-sticky-dock ${isScrolled ? 'scrolled' : ''}`}>
+    <nav aria-label="Portfolio sections" className={`portfolio-sticky-dock ${isScrolled ? 'scrolled' : ''}`}>
       <div className="portfolio-dock-container">
-        {/* Left mini brand presence (visible when scrolled) */}
-        <div className={`portfolio-dock-brand ${isScrolled ? 'visible' : ''}`}>
-          {seller.logo && <PortfolioImage src={seller.logo} alt="" className="portfolio-dock-logo" placeholderLabel="Seller logo unavailable" showPlaceholderText={false} />}
-          <div className="portfolio-dock-brand-text">
-            <span className="portfolio-dock-brand-name">{seller.name}</span>
-            {seller.verified && <span className="portfolio-dock-brand-badge">XINDIA verified</span>}
-          </div>
-        </div>
-
         {/* Center navigation tabs */}
         <div className="portfolio-dock-tabs">
           {visibleSections.map((sec) => {
@@ -140,7 +124,7 @@ export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalo
                 className={`portfolio-dock-tab ${['home', 'products'].includes(sec.id) ? 'portfolio-dock-tab-core' : 'portfolio-dock-tab-optional'} ${isActive ? 'active' : ''}`}
                 whileTap={{ scale: 0.97 }}
                 transition={{ duration: 0.16 }}
-                aria-current={isActive ? 'page' : undefined}
+                aria-current={isActive ? 'location' : undefined}
               >
                 <Icon size={14} className="portfolio-dock-tab-icon" />
                 <span>{sec.label}</span>
@@ -154,24 +138,6 @@ export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalo
           })}
         </div>
 
-        {/* Right CTA */}
-        <div className="portfolio-dock-cta-wrap">
-          <a
-            href={getHref(SECTIONS.find((section) => section.id === 'contact'))}
-            onClick={(e) => {
-              if (openSellerInApp(seller?._id || seller?.id, seller?.slug || slug)) {
-                e.preventDefault();
-                return;
-              }
-              handleNavClick(e, SECTIONS.find((section) => section.id === 'contact'));
-            }}
-            className="portfolio-dock-rfq-btn"
-            aria-label="Request a quote"
-          >
-            <Sparkles size={13} />
-            <span>Request Quote</span>
-          </a>
-        </div>
       </div>
     </nav>
   );

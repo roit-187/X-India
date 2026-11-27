@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { trackPortfolioEvent } from '@/lib/portfolioAnalytics';
+import { getPortfolioBannerVisit, trackPortfolioEvent } from '@/lib/portfolioAnalytics';
 
 export default function PublicProductInquiryForm({ product, sellerSlug }) {
   const [form, setForm] = useState({ buyerName: '', buyerPhone: '', buyerCompany: '', buyerEmail: '', orderQty: '', timeline: 'Within 1-2 Weeks' });
@@ -26,6 +26,7 @@ export default function PublicProductInquiryForm({ product, sellerSlug }) {
           orderQty: form.orderQty.trim() || undefined,
           slug: sellerSlug,
           fanOut: false,
+          bannerVisitId: getPortfolioBannerVisit(sellerSlug),
         }),
       });
       const result = await response.json().catch(() => ({}));

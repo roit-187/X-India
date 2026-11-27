@@ -4,10 +4,10 @@ import { useEffect } from 'react';
 
 export default function PortfolioInitialScroll() {
   useEffect(() => {
-    // Respect an explicitly selected non-products section. Bare portfolio
-    // links and QR links both land at Products after the page has mounted.
+    // Keep QR catalogue links and explicit Products links aligned with the sticky tabs.
     const requestedSection = window.location.hash.slice(1);
-    if (requestedSection && requestedSection !== 'products') return undefined;
+    const fromQr = new URLSearchParams(window.location.search).get('src') === 'qr';
+    if (requestedSection !== 'products' && (requestedSection || !fromQr)) return undefined;
 
     let secondFrame = 0;
     const firstFrame = window.requestAnimationFrame(() => {
