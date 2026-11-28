@@ -72,7 +72,7 @@ function supplierRange(products, totalProducts) {
   return range[0].toUpperCase() + range.slice(1) + ' products';
 }
 
-export function getPortfolioBannerSlides({ seller, products, totalProducts, searchParams, showFactoryDetails }) {
+function getDefaultSlides({ seller, products, totalProducts, searchParams, showFactoryDetails }) {
   if (totalProducts <= 0) return [];
   const curated = (seller.portfolioCustomization?.featuredProductIds || []).map(String);
   const candidates = products.flatMap((product) => {
@@ -111,7 +111,7 @@ export function getPortfolioBannerSlides({ seller, products, totalProducts, sear
     const source = searchParams.get('src');
     const query = ['qr', 'direct_share', 'app', 'search'].includes(source) ? `?src=${source}` : '';
     slides.push({
-      id: 'featured', kind: 'product', title: shortText(label || product.name, 42), image, productId: id,
+      id: 'featured', kind: 'product', title: shortText(label || product.name, 42), image, productId: id, productName: text(product.name),
       facts: [price, moq && `MOQ ${shortText(moq, 20)}`, productSignal(product)].filter(Boolean),
       href: `/product/${encodeURIComponent(id)}${query}`, action: 'View product',
     });
@@ -134,4 +134,54 @@ export function getPortfolioBannerSlides({ seller, products, totalProducts, sear
     });
   }
   return slides;
+}
+
+export function getPortfolioBannerSlides(options) {
+  const defaults = getDefaultSlides(options);
+  const { seller, totalProducts, searchParams, hasProductsSection = totalProducts > 0 } = options;
+  const configured = seller.portfolioCustomization?.bannerSlides;
+  if (!Array.isArray(configured)) return defaults;
+
+  const products = new Map((seller.bannerProducts || []).map((product) => [String(product._id), product]));
+  const catalogueQuery = new URLSearchParams(searchParams);
+  catalogueQuery.delete('category');
+  const source = searchParams.get('src');
+  const productQuery = ['qr', 'direct_share', 'app', 'search'].includes(source) ? `?src=${source}` : '';
+
+  const buttonFor = (action, productId) => ({
+    browse: hasProductsSection && { href: `?${catalogueQuery}#products`, action: 'Browse products' },
+    product: productId && { href: `/product/${encodeURIComponent(productId)}${productQuery}`, action: 'View product' },
+    contact: { href: '#contact', action: 'Contact seller' },
+    quote: { href: '#portfolio-rfq-form', action: 'Request a quote', quote: true },
+  })[action];
+
+  return configured.flatMap((slide) => {
+    if (slide.hidden) return [];
+    if (slide.type === 'default') {
+      const original = defaults.find(({ id }) => id === slide.defaultKey);
+      if (!original) return [];
+      if (!slide.action) return [{ ...original, id: slide.id }];
+      return [{ ...original, id: slide.id, href: undefined, action: undefined, ...buttonFor(slide.action, original.productId) }];
+    }
+
+    const product = slide.type === 'product' ? products.get(String(slide.productId)) : null;
+    if (slide.type === 'product' && !product) return [];
+    const image = product ? productImage(product) : resolveImageUrl(slide.imageUrl);
+    if (!product && !image) return [];
+
+    const moq = text(String(product?.moq ?? ''));
+    return [{
+      id: slide.id,
+      kind: product ? 'product' : 'artwork',
+      title: product ? shortText(product.name, 42) : 'Custom banner',
+      image,
+      position: slide.position,
+      ...(product && {
+        productId: String(product._id),
+        productName: text(product.name),
+        facts: [productPrice(product), moq && `MOQ ${shortText(moq, 20)}`, productSignal(product)].filter(Boolean),
+      }),
+      ...buttonFor(slide.action, product?._id),
+    }];
+  });
 }

@@ -81,7 +81,7 @@ export default async function SellerDigitalShowroomPage({ params, searchParams }
       if (typeof entry === 'string') bannerQuery.append(key, entry);
     }
   }
-  const slides = getPortfolioBannerSlides({ seller, products, totalProducts, searchParams: bannerQuery, showFactoryDetails });
+  const slides = getPortfolioBannerSlides({ seller, products, totalProducts, searchParams: bannerQuery, showFactoryDetails, hasProductsSection });
   const allSections = {
     overview: <OverviewSection seller={seller} showFactoryDetails={showFactoryDetails} />,
     products: hasProductsSection ? (

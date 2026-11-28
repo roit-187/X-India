@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import ManufacturerSlideshowEditor from './ManufacturerSlideshowEditor';
 
-export default function ManufacturerPortfolioPanel({ manufacturer, canEdit, onSaved }) {
+export default function ManufacturerPortfolioPanel({ manufacturer, products, canEdit, onSaved }) {
   const state = manufacturer.customPortfolio || {};
   const [url, setUrl] = useState(manufacturer.customPortfolioUrl || '');
   const [preview, setPreview] = useState(state.previewUrl || '');
@@ -11,6 +12,7 @@ export default function ManufacturerPortfolioPanel({ manufacturer, canEdit, onSa
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
+  const [editingSlideshow, setEditingSlideshow] = useState(false);
   useEffect(() => {
     setUrl(manufacturer.customPortfolioUrl || '');
     setPreview(manufacturer.customPortfolio?.previewUrl || '');
@@ -74,6 +76,15 @@ export default function ManufacturerPortfolioPanel({ manufacturer, canEdit, onSa
         {!!url && <a href={safeLink(url)} target="_blank" rel="noopener noreferrer">Open custom website ↗</a>}
         {!!preview && <a href={safeLink(preview)} target="_blank" rel="noopener noreferrer">Open preview ↗</a>}
       </div>
+      {canEdit && <div style={{ marginTop: 20 }}>
+        {editingSlideshow ? (
+          <ManufacturerSlideshowEditor key={manufacturer._id}
+            manufacturer={manufacturer} products={products}
+            onCancel={() => setEditingSlideshow(false)} onSaved={onSaved} />
+        ) : <button className="admin-btn admin-btn-secondary" type="button" onClick={() => setEditingSlideshow(true)}>
+          Edit slideshow banner
+        </button>}
+      </div>}
     </section>
   );
 }

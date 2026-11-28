@@ -519,6 +519,7 @@ export default function ManufacturerDetailPage({ params }) {
 
       <ManufacturerPortfolioPanel
         manufacturer={m}
+        products={products}
         canEdit={isSuperAdmin || hasPermission('manufacturers.edit')}
         onSaved={(manufacturer) => setData((previous) => ({ ...previous, manufacturer: { ...previous.manufacturer, ...manufacturer } }))}
       />

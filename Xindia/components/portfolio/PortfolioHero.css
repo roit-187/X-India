@@ -135,6 +135,25 @@
 }
 .portfolio-highlight-media > img,
 .portfolio-highlight-media > .portfolio-media-placeholder { display: block; width: 100%; height: 100%; object-fit: contain; }
+.portfolio-highlight-slide.portfolio-highlight-artwork {
+  position: relative;
+  display: block;
+  padding: 0;
+}
+.portfolio-highlight-artwork .portfolio-highlight-media { position: absolute; inset: 0; border-radius: 0; }
+.portfolio-highlight-artwork .portfolio-highlight-media > img { object-fit: cover; }
+.portfolio-highlight-artwork-action { position: absolute; inset: 0; display: flex; align-items: center; padding-inline: 10px; pointer-events: none; }
+.portfolio-highlight-artwork-action[data-position="lower"] { align-items: flex-end; padding-bottom: 7px; }
+.portfolio-highlight-copy.portfolio-highlight-artwork-action a {
+  pointer-events: auto;
+  margin: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: #102744;
+  color: #fff;
+}
+#portfolio-rfq-form { scroll-margin-top: 64px; }
 .portfolio-highlight-dots { display: flex; justify-content: center; align-items: center; }
 .portfolio-highlight-dots button {
   display: grid;

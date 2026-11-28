@@ -26,6 +26,7 @@ export default function ContactRFQSection({ seller }) {
   const [buyerPhone, setBuyerPhone] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
   const [productReq, setProductReq] = useState('');
+  const [productId, setProductId] = useState(null);
   const [orderQty, setOrderQty] = useState('');
   const [timeline, setTimeline] = useState('Within 1-2 Weeks');
   const [submitting, setSubmitting] = useState(false);
@@ -48,11 +49,17 @@ export default function ContactRFQSection({ seller }) {
       const requirement = typeof event.detail?.requirement === 'string'
         ? event.detail.requirement.trim()
         : '';
-      if (requirement) setProductReq(requirement.slice(0, 2000));
+      if (requirement) {
+        setProductReq(requirement.slice(0, 2000));
+      } else if (event.detail?.productId === null && productId) {
+        setProductReq('');
+      }
+      setConfirmation(null);
+      setProductId(event.detail?.productId || null);
     };
     window.addEventListener('xindia:portfolio-rfq-prefill', handleRequirementPrefill);
     return () => window.removeEventListener('xindia:portfolio-rfq-prefill', handleRequirementPrefill);
-  }, []);
+  }, [productId]);
 
   const source = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('src') || 'unknown' : 'unknown';
   const appParams = new URLSearchParams({ portfolioSlug: seller.slug, portfolioSource: source, contactIntent: '1' });
@@ -95,6 +102,7 @@ export default function ContactRFQSection({ seller }) {
           buyerEmail: buyerEmail.trim() || undefined,
           buyerCompany: buyerCompany.trim() || undefined,
           productRequirement: productReq.trim(),
+          productId: productId || undefined,
           orderQty: orderQty.trim() || undefined,
           timeline,
           slug: seller.slug,
@@ -121,6 +129,7 @@ export default function ContactRFQSection({ seller }) {
       setBuyerPhone('');
       setBuyerEmail('');
       setProductReq('');
+      setProductId(null);
       setOrderQty('');
     } catch (err) {
       setErrorMessage(err.message || 'Network error submitting RFQ. Please try again.');
