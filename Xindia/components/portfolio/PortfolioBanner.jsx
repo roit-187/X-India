@@ -46,7 +46,7 @@ export default function PortfolioBanner({ slides, sellerSlug, preview = false })
   return (
     <section className="portfolio-banner-section" aria-label="Seller highlights">
       <div
-        className="portfolio-highlight-banner"
+        className={`portfolio-highlight-banner${!artwork && slides.length > 1 ? ' portfolio-highlight-banner-inline-dots' : ''}`}
         aria-roledescription={slides.length > 1 ? 'carousel' : undefined}
         onTouchStart={({ touches }) => { touchStart.current = [touches[0].clientX, touches[0].clientY]; }}
         onTouchCancel={() => { touchStart.current = null; }}
@@ -90,7 +90,7 @@ export default function PortfolioBanner({ slides, sellerSlug, preview = false })
             </div>
           )}
         </div>
-        {slides.length > 1 && <div className="portfolio-highlight-dots" aria-label="Banner slides">
+        {slides.length > 1 && <div className="portfolio-highlight-dots" data-slide-count={slides.length} aria-label="Banner slides">
           {slides.map((slide, index) => (
             <button key={slide.id} type="button" aria-label={`Show slide ${index + 1}: ${slide.title}`}
               aria-current={activeIndex === index ? 'true' : undefined} onClick={() => setSelected(index)} />

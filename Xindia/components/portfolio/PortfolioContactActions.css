@@ -11,3 +11,15 @@
 .public-choice-secondary { border: 1px solid #cbd5e1; background: #fff; color: #334155; }
 
 .public-choice-dialog { max-height: calc(100dvh - 36px); overflow-y: auto; }
+
+.portfolio-contact-feedback {
+  width: min(420px, calc(100% - 24px));
+  margin: auto;
+  padding: 20px;
+  border: 1px solid #dce4ee;
+  border-radius: 14px;
+  background: #fff;
+  color: #102a56;
+}
+.portfolio-contact-feedback::backdrop { background: #0b1f3a80; }
+.portfolio-contact-feedback h2 { margin: 0 0 14px; font-size: 18px; }

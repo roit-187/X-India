@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation';
 import { getPublicProduct, getSeller, getSystemConfig, getSellerDestination } from '@/lib/api';
 import { resolveImageUrl } from '@/lib/image';
 import PortfolioProductAppActions from '@/components/portfolio/PortfolioProductAppActions';
+import PortfolioWhatsAppButton from '@/components/portfolio/PortfolioContactControls';
+import { getPortfolioChatLinks } from '@/lib/portfolioContact';
 import PortfolioImage from '@/components/portfolio/PortfolioImage';
 import PublicProductGallery from '@/components/portfolio/PublicProductGallery';
 import YouTubePlayer from '@/components/common/YouTubePlayer';
@@ -48,29 +50,10 @@ export default async function PublicProductPage({ params, searchParams }) {
   const returnToProducts = sellerSlug
     ? `/p/${encodeURIComponent(sellerSlug)}${portfolioSource !== 'unknown' ? `?src=${encodeURIComponent(portfolioSource)}` : ''}#products`
     : '/';
-  const appParams = new URLSearchParams({
-    productId: String(product._id || params.id),
-    portfolioSlug: String(sellerSlug || ''),
-    portfolioSource,
+  const chatLinks = getPortfolioChatLinks({
+    sellerId: seller._id || seller.id, sellerSlug, productId: String(product._id || params.id),
+    source: portfolioSource, playStoreUrl: config?.appVersionPolicy?.playStoreUrl,
   });
-  const appUrl = `xindia://product/detail?${appParams.toString()}`;
-  const configuredPlayStoreUrl = config?.appVersionPolicy?.playStoreUrl;
-  const playStoreUrl = (() => {
-    try {
-      const parsedUrl = new URL(configuredPlayStoreUrl || 'https://play.google.com/store/apps/details?id=com.xindia.marketplace');
-      return parsedUrl.protocol === 'https:' ? parsedUrl.toString() : 'https://play.google.com/store/apps/details?id=com.xindia.marketplace';
-    } catch {
-      return 'https://play.google.com/store/apps/details?id=com.xindia.marketplace';
-    }
-  })();
-  const playStoreReferrer = new URLSearchParams({
-    source: 'seller_portfolio',
-    portfolio: sellerSlug || '',
-    product: String(product._id || params.id),
-    src: portfolioSource,
-  });
-  const contextualPlayStoreUrl = new URL(playStoreUrl);
-  contextualPlayStoreUrl.searchParams.set('referrer', playStoreReferrer.toString());
   const datasheetUrl = (() => {
     try { const url = new URL(resolveImageUrl(product.datasheetPdfUrl)); return ['http:', 'https:'].includes(url.protocol) ? url.href : null; } catch (_) { return null; }
   })();
@@ -127,11 +110,13 @@ export default async function PublicProductPage({ params, searchParams }) {
               {product.isGstInclusive != null && <p className="public-product-meta"><strong>Tax:</strong> {product.isGstInclusive ? 'GST inclusive' : 'GST not included'}</p>}
             </div>
             <PortfolioProductAppActions
-              appUrl={appUrl}
-              playStoreUrl={contextualPlayStoreUrl.toString()}
+              appUrl={chatLinks?.appUrl}
+              playStoreUrl={chatLinks?.playStoreUrl}
               sellerSlug={sellerSlug}
               productId={String(product._id || params.id)}
               product={inquiryProduct}
+              whatsapp={<PortfolioWhatsAppButton sellerSlug={sellerSlug} sellerId={seller._id || seller.id}
+                sellerName={sellerName} product={inquiryProduct} playStoreUrl={chatLinks?.playStoreUrl} />}
             />
             {Array.isArray(product.variants) && product.variants.length > 0 && (
               <section className="public-product-section">

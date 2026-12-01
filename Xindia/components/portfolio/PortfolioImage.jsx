@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ImageOff } from 'lucide-react';
 import { resolveImageUrl } from '@/lib/image';
 
@@ -10,17 +10,31 @@ export default function PortfolioImage({
   className = '',
   placeholderLabel = 'Image not provided',
   showPlaceholderText = true,
+  fallbackSources = [],
+  fallback,
   ...imageProps
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failedUrls, setFailedUrls] = useState([]);
+  const imageRef = useRef(null);
   const imageUrl = resolveImageUrl(src);
+  const candidates = [imageUrl, ...fallbackSources.map((source) => resolveImageUrl(source))];
+  const activeUrl = candidates.find((url) => url && !failedUrls.includes(url));
+  const handleImageError = useCallback(() => {
+    setFailedUrls((previous) => previous.includes(activeUrl) ? previous : [...previous, activeUrl]);
+  }, [activeUrl]);
 
   useEffect(() => {
-    setFailed(false);
+    setFailedUrls((previous) => previous.length ? [] : previous);
   }, [imageUrl]);
 
-  if (!imageUrl || failed) {
-    return (
+  useEffect(() => {
+    // A server-rendered image can fail before React attaches the error handler.
+    const image = imageRef.current;
+    if (image?.complete && image.naturalWidth === 0) handleImageError();
+  }, [handleImageError]);
+
+  if (!activeUrl) {
+    return fallback ?? (
       <div
         className={`portfolio-media-placeholder ${className}`.trim()}
         role="img"
@@ -36,10 +50,12 @@ export default function PortfolioImage({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       {...imageProps}
-      src={imageUrl}
+      key={activeUrl}
+      ref={imageRef}
+      src={activeUrl}
       alt={alt}
       className={className}
-      onError={() => setFailed(true)}
+      onError={handleImageError}
     />
   );
 }

@@ -25,6 +25,7 @@ import { resolveImageUrl } from '@/lib/image';
 import { openProductInApp } from '@/lib/portfolioAnalytics';
 import YouTubePlayer from '@/components/common/YouTubePlayer';
 import PortfolioImage from './PortfolioImage';
+import PortfolioWhatsAppButton from './PortfolioContactControls';
 
 export default function ProductDetailModal({ product, seller, isOpen, onClose, initialRequestSample = false }) {
   const [activeImgIndex, setActiveImgIndex] = useState(0);
@@ -476,6 +477,8 @@ export default function ProductDetailModal({ product, seller, isOpen, onClose, i
 
               {/* Action Buttons Bar */}
               <div className="product-modal-actions-bar">
+                <PortfolioWhatsAppButton sellerSlug={seller?.slug} sellerId={seller?._id || seller?.id}
+                  sellerName={sellerName} product={product} />
                 <button
                   type="button"
                   className="product-modal-primary-inquire-btn"

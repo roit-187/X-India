@@ -77,12 +77,12 @@
 .portfolio-highlight-slide {
   display: grid;
   grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   align-items: center;
   gap: 18px;
   min-height: 0;
-  padding: 10px 14px 5px 19px;
+  padding: 10px 14px;
 }
-.portfolio-highlight-slide:only-child { padding-bottom: 14px; }
 .portfolio-highlight-copy { min-width: 0; }
 .portfolio-highlight-copy h2 {
   display: -webkit-box;
@@ -155,6 +155,10 @@
 }
 #portfolio-rfq-form { scroll-margin-top: 64px; }
 .portfolio-highlight-dots { display: flex; justify-content: center; align-items: center; }
+.portfolio-highlight-banner-inline-dots { position: relative; }
+.portfolio-highlight-banner-inline-dots .portfolio-highlight-copy { padding-bottom: 24px; }
+.portfolio-highlight-banner-inline-dots .portfolio-highlight-dots { position: absolute; inset-inline: 0; bottom: 0; pointer-events: none; }
+.portfolio-highlight-banner-inline-dots .portfolio-highlight-dots button { pointer-events: auto; }
 .portfolio-highlight-dots button {
   display: grid;
   place-items: center;
@@ -166,11 +170,20 @@
   background: transparent;
   cursor: pointer;
 }
-.portfolio-highlight-dots button::after { content: ''; width: 7px; height: 7px; border-radius: 8px; background: #aabdd9; }
-.portfolio-highlight-dots button[aria-current]::after { width: 15px; background: #fff; }
+.portfolio-highlight-dots[data-slide-count="5"] button { width: 24px; }
+.portfolio-highlight-dots button::after { content: ''; width: 4px; height: 4px; border-radius: 8px; background: #aabdd9; }
+.portfolio-highlight-dots button[aria-current]::after { width: 7px; background: #fff; }
 
 .portfolio-catalogue-layout .portfolio-section { padding-block: 24px; scroll-margin-top: 56px; }
 .portfolio-catalogue-layout #products { padding-top: 13px; }
+.portfolio-catalogue-layout #products > .portfolio-banner-section { margin-block-start: 0; }
+.portfolio-catalogue-layout #home:has(+ #products > .portfolio-banner-section, + .portfolio-banner-section) > #overview {
+  padding-block-end: 0;
+}
+.portfolio-catalogue-layout #home:has(+ #products > .portfolio-banner-section, + .portfolio-banner-section)
+  :is(.portfolio-company-details, .portfolio-company-factory:last-child) > :last-child {
+  margin-block-end: 0;
+}
 .portfolio-catalogue-layout #home { scroll-margin-top: 0; }
 .portfolio-standalone-requirement { padding-top: 18px; }
 .portfolio-catalogue-categories { margin-bottom: 13px; text-align: center; }
@@ -363,13 +376,18 @@
   .portfolio-seller-actions { gap: 4px; }
   .portfolio-seller-actions > button { width: 38px; min-height: 40px; }
   .portfolio-banner-section { margin-top: 11px; padding-inline: 14px; }
-  .portfolio-highlight-banner { height: 129px; border-radius: 13px; }
-  .portfolio-highlight-slide { grid-template-columns: minmax(0, 1.84fr) minmax(0, 1fr); gap: 7px; padding: 6px 8px 3px 10px; }
-  .portfolio-highlight-copy h2 { font-size: clamp(16px, 4.7vw, 20px); }
+  .portfolio-highlight-banner { height: 114px; border-radius: 13px; }
+  .portfolio-highlight-slide { grid-template-columns: minmax(0, 1.84fr) minmax(0, 1fr); gap: 8px; padding: 4px 10px; }
+  .portfolio-highlight-copy:not(.portfolio-highlight-artwork-action) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .portfolio-highlight-copy h2 { font-size: clamp(15px, 4.35vw, 17px); line-height: 1.08; }
   .portfolio-highlight-facts, .portfolio-highlight-copy a { font-size: 11px; }
   .portfolio-highlight-subtitle { font-size: 11px; line-height: 1.16; }
-  .portfolio-highlight-facts { gap: 3px; margin-top: 4px; }
-  .portfolio-highlight-facts li { padding: 2px 4px; }
+  .portfolio-highlight-facts { gap: 2px 3px; margin-top: 2px; max-width: 100%; }
+  .portfolio-highlight-facts li { padding: 1px 4px; }
   .portfolio-highlight-copy a { min-height: 22px; margin-top: 2px; }
   .portfolio-catalogue-layout .portfolio-section { padding-block: 17px; }
   .portfolio-catalogue-category-list { gap: 7px; }

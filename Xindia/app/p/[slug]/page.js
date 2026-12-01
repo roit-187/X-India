@@ -21,6 +21,7 @@ import PortfolioViewTracker from '@/components/portfolio/PortfolioViewTracker';
 import PortfolioInitialScroll from '@/components/portfolio/PortfolioInitialScroll';
 import PortfolioRouteMotion from '@/components/portfolio/PortfolioMotionProvider';
 import PortfolioBanner from '@/components/portfolio/PortfolioBanner';
+import PortfolioWhatsAppButton from '@/components/portfolio/PortfolioContactControls';
 import { getPortfolioBannerSlides } from '@/lib/portfolioBanner';
 
 // Subscription validity and custom destinations must be checked for every request.
@@ -83,7 +84,6 @@ export default async function SellerDigitalShowroomPage({ params, searchParams }
   }
   const slides = getPortfolioBannerSlides({ seller, products, totalProducts, searchParams: bannerQuery, showFactoryDetails, hasProductsSection });
   const allSections = {
-    overview: <OverviewSection seller={seller} showFactoryDetails={showFactoryDetails} />,
     products: hasProductsSection ? (
       <ProductCatalogSection
         key={selectedCategory}
@@ -117,14 +117,13 @@ export default async function SellerDigitalShowroomPage({ params, searchParams }
   const requestedOrder = savedSectionOrder.length
     ? [...savedSectionOrder, ...defaultSectionOrder.filter((id) => !savedSectionOrder.includes(id))]
     : defaultSectionOrder;
-  const sectionOrder = ['products', 'opportunities', 'overview', ...requestedOrder.filter((id) => !['products', 'opportunities', 'overview'].includes(id))];
+  const sectionOrder = ['opportunities', ...requestedOrder.filter((id) => !['products', 'opportunities', 'overview'].includes(id))];
 
   return (
     <PortfolioRouteMotion pageKey="catalog">
       <main className="portfolio-showroom-wrapper portfolio-catalogue-layout" data-theme={customization.theme || 'industrial'}>
       <PortfolioViewTracker slug={seller.slug || params.slug} />
       <PortfolioInitialScroll />
-      <div id="home"><PortfolioHero seller={seller} slug={params.slug} /></div>
       <PortfolioStickyNav
         seller={seller}
         slug={params.slug}
@@ -134,15 +133,23 @@ export default async function SellerDigitalShowroomPage({ params, searchParams }
         totalOpportunities={opportunityData.total || opportunities.length}
       />
 
-      {slides.length > 0 && <PortfolioBanner slides={slides} sellerSlug={seller.slug || params.slug} />}
-      {!hasProductsSection && !hiddenSections.has('contact') && (
-        <div className="portfolio-container portfolio-standalone-requirement">
-          <a href="#contact" className="portfolio-custom-requirement">Send custom requirement</a>
-        </div>
+      <div id="home">
+        <PortfolioHero seller={seller} slug={params.slug} averageRating={averageRating} totalReviews={totalReviews} />
+        <OverviewSection seller={seller} showFactoryDetails={showFactoryDetails} />
+      </div>
+      {hasProductsSection ? <div id="products">
+        {slides.length > 0 && <PortfolioBanner slides={slides} sellerSlug={seller.slug || params.slug} />}
+        {allSections.products}
+      </div> : slides.length > 0 && <PortfolioBanner slides={slides} sellerSlug={seller.slug || params.slug} />}
+      {!hasProductsSection && (
+        <nav className="portfolio-contact-dock" aria-label="Portfolio contact actions">
+          {!hiddenSections.has('contact') && <a href="#contact">Send inquiry</a>}
+          <PortfolioWhatsAppButton sellerSlug={seller.slug} sellerId={seller._id || seller.id} sellerName={seller.name} />
+        </nav>
       )}
 
       {sectionOrder.map((id) => {
-        if ((!['products', 'opportunities', 'overview'].includes(id) && hiddenSections.has(id)) || !allSections[id]) return null;
+        if ((id !== 'opportunities' && hiddenSections.has(id)) || !allSections[id]) return null;
         return <div key={id} style={{ display: 'contents' }}>{allSections[id]}</div>;
       })}
 

@@ -45,3 +45,63 @@
   .portfolio-showroom-wrapper .portfolio-product-card:hover,
   .portfolio-showroom-wrapper .portfolio-product-card:hover .portfolio-product-image { transform: none; }
 }
+
+.portfolio-catalogue-layout #products,
+.portfolio-catalogue-layout #home,
+.portfolio-catalogue-layout #portfolio-categories { scroll-margin-top: 66px; }
+.portfolio-catalogue-layout .portfolio-catalogue-category-list button > span { overflow: hidden; }
+.portfolio-catalogue-category-list button > span img { width: 100%; height: 100%; object-fit: cover; }
+.portfolio-catalogue-layout .portfolio-catalogue-toolbar .portfolio-custom-requirement { background: #082653; }
+.portfolio-catalogue-layout .portfolio-catalogue-toolbar .portfolio-custom-requirement:hover { background: #143e82; }
+.portfolio-catalogue-layout .portfolio-product-card-footer { display: grid; gap: 7px; }
+.portfolio-card-category { color: #143e82; font-size: 12px; font-weight: 700; }
+.portfolio-card-contact-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 3px; }
+.portfolio-card-contact-actions button, .portfolio-contact-dock > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid #082653;
+  border-radius: 24px;
+  background: #fff;
+  color: #082653;
+  text-decoration: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.portfolio-card-contact-actions button:last-child, .portfolio-contact-dock > button { background: #082653; color: #fff; }
+.portfolio-card-contact-actions svg, .portfolio-contact-dock svg { flex: none; }
+.portfolio-contact-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: #fff;
+  border-top: 1px solid #e2e8f0;
+}
+.portfolio-contact-dock > :is(a, button) { padding-inline: 10px; }
+.portfolio-contact-dock > :first-child[href="#portfolio-categories"] { border-color: transparent; }
+@media (max-width: 640px) {
+  .portfolio-catalogue-layout .portfolio-catalogue-category-list { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 2px 0 6px; }
+  .portfolio-catalogue-layout .portfolio-catalogue-category-list button { flex: 0 0 23%; width: auto; min-width: 65px; }
+  .portfolio-catalogue-layout .portfolio-catalogue-category-list button > span { width: 58px; height: 58px; }
+  .portfolio-catalogue-layout .portfolio-product-image-frame { aspect-ratio: 4 / 3; }
+  .portfolio-catalogue-layout .portfolio-product-image-frame img { object-fit: cover; }
+  .portfolio-card-contact-actions button { font-size: 12px; }
+  .portfolio-contact-dock { padding-inline: 7px; gap: 4px; }
+  .portfolio-contact-dock > :is(a, button) { padding-inline: 5px; font-size: 12px; flex: 1 1 auto; }
+}
+
+@media (max-width: 767px) {
+  .portfolio-catalogue-layout { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+  .portfolio-catalogue-layout .portfolio-contact-dock { position: fixed; inset: auto 0 0; }
+  .portfolio-catalogue-layout .portfolio-seller-avatar { border-radius: 50%; }
+}

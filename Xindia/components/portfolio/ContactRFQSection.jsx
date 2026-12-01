@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { getPlayStoreUrl, getPortfolioBannerVisit, trackPortfolioEvent } from '@/lib/portfolioAnalytics';
 import PortfolioProductAppActions from './PortfolioProductAppActions';
+import { getPortfolioChatLinks } from '@/lib/portfolioContact';
 
 export default function ContactRFQSection({ seller }) {
   const [buyerName, setBuyerName] = useState('');
@@ -62,8 +63,9 @@ export default function ContactRFQSection({ seller }) {
   }, [productId]);
 
   const source = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('src') || 'unknown' : 'unknown';
-  const appParams = new URLSearchParams({ portfolioSlug: seller.slug, portfolioSource: source, contactIntent: '1' });
-  const appUrl = `xindia://seller/${encodeURIComponent(seller._id || seller.id)}?${appParams}`;
+  const chatLinks = getPortfolioChatLinks({
+    sellerId: seller._id || seller.id, sellerSlug: seller.slug, source, playStoreUrl,
+  });
 
   const websiteUrl = seller.contact?.website || (seller.website ? seller.website : null);
   const formattedWebsite = websiteUrl && !websiteUrl.startsWith('http') ? `https://${websiteUrl}` : websiteUrl;
@@ -162,7 +164,7 @@ export default function ContactRFQSection({ seller }) {
         </div>
 
         {/* ─── Main 2-Column Contact & RFQ Grid ───────────────────────────────── */}
-        <PortfolioProductAppActions appUrl={appUrl} playStoreUrl={playStoreUrl || undefined} sellerSlug={seller.slug} listenForContact inlineForm>
+        <PortfolioProductAppActions appUrl={chatLinks?.appUrl} playStoreUrl={chatLinks?.playStoreUrl} sellerSlug={seller.slug} listenForContact inlineForm>
         <motion.div
           className="portfolio-contact-split-grid"
           initial="hidden"

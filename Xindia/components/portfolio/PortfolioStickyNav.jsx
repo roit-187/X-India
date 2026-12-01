@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { getFactoryPhotos, hasFactorySpecsOrTour } from './FactorySection';
 import {
   Home,
   Package,
@@ -26,11 +27,8 @@ export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalo
   const [activeSection, setActiveSection] = useState('home');
   const [isScrolled, setIsScrolled] = useState(false);
   const portfolioPath = `/p/${encodeURIComponent(seller?.slug || slug || '')}`;
-  const factoryPhotos = Array.isArray(seller?.manufacturingPlants) && seller.manufacturingPlants.length > 0
-    ? seller.manufacturingPlants
-    : (Array.isArray(seller?.factoryPhotos) && seller.factoryPhotos.length > 0
-      ? seller.factoryPhotos
-      : (Array.isArray(seller?.gallery) ? seller.gallery : []));
+  const factoryPhotos = getFactoryPhotos(seller || {});
+  const hasFactoryDetails = hasFactorySpecsOrTour(seller || {});
   useEffect(() => {
     const handleScroll = () => {
       const scrollY = window.scrollY;
@@ -66,11 +64,11 @@ export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalo
     ...orderedOptionalSections.filter((section) => section.id !== 'opportunities' && (section.id === 'overview' || !hiddenSections.has(section.id))),
   ].filter((section) => {
     if (section.id === 'products') return totalProducts > 0 || hasCataloguePdf;
-    if (section.id === 'factory') return factoryPhotos.length > 0;
+    if (section.id === 'factory') return factoryPhotos.length > 0 || hasFactoryDetails;
     if (section.id === 'opportunities') return totalOpportunities > 0;
     if (section.id === 'ratings') return totalReviews > 0;
     return true;
-  });
+  }).map((section) => section.id === 'factory' && !factoryPhotos.length ? { ...section, label: 'Factory' } : section);
 
   const getHref = (section) => {
     if (section.id === 'home') return currentPage === 'catalog' ? '#home' : `${portfolioPath}#home`;

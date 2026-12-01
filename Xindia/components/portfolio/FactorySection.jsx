@@ -21,12 +21,11 @@ import { isValidYouTubeUrl } from '@/lib/youtube';
 import { resolveImageUrl } from '@/lib/image';
 import PortfolioImage from './PortfolioImage';
 
-export function FactoryProfileDetails({ seller }) {
-  const factories = Array.isArray(seller.factories) ? seller.factories : [];
+function getFactorySpecs(seller) {
   const cleanExport = seller.exportPercentage
     ? `${String(seller.exportPercentage).replace(/%+$/, '')}%`
     : '';
-  const specs = [
+  return [
     [Factory, 'Facility size', seller.factorySize],
     [Cpu, 'Industrial machines', seller.machinesCount > 0 ? seller.machinesCount : null],
     [Users, 'Employees', seller.employeesCount > 0 ? seller.employeesCount : null],
@@ -34,11 +33,26 @@ export function FactoryProfileDetails({ seller }) {
     [Globe2, 'Export share', cleanExport],
   ].filter(([, , value]) => Boolean(value));
 
-  const videos = [
-    { url: seller.factoryVideo, title: 'Watch factory tour' },
-    { url: seller.introVideo, title: 'Watch company introduction' },
-  ].filter(({ url }, index, all) => isValidYouTubeUrl(url) && all.findIndex((video) => video.url === url) === index);
-  if (specs.length === 0 && videos.length === 0 && !seller.aboutFactory && !factories.length) return null;
+}
+
+export function getFactoryPhotos(seller) {
+  const rawPhotos = [seller.manufacturingPlants, seller.factoryPhotos, seller.gallery]
+    .find((items) => Array.isArray(items) && items.length) || [];
+  return rawPhotos.map((photo) => resolveImageUrl(photo)).filter(Boolean);
+}
+
+export function hasFactorySpecsOrTour(seller) {
+  return getFactorySpecs(seller).length > 0 || isValidYouTubeUrl(seller.factoryVideo);
+}
+
+export function FactoryProfileDetails({ seller, byPhotos = false }) {
+  const factories = !byPhotos && Array.isArray(seller.factories) ? seller.factories : [];
+  const aboutFactory = byPhotos ? '' : seller.aboutFactory;
+  const specs = byPhotos ? getFactorySpecs(seller) : [];
+  const url = byPhotos ? seller.factoryVideo : seller.introVideo;
+  const title = byPhotos ? 'Watch factory tour' : 'Watch company introduction';
+  const showVideo = isValidYouTubeUrl(url) && (byPhotos || seller.introVideo !== seller.factoryVideo);
+  if (specs.length === 0 && !showVideo && !aboutFactory && !factories.length) return null;
 
   const itemVariants = {
     hidden: { opacity: 0, y: 20 },
@@ -63,8 +77,8 @@ export function FactoryProfileDetails({ seller }) {
           ))}
         </motion.dl>
       </>}
-      {videos.map(({ url, title }) => (
-        <div className="portfolio-factory-video-card" key={title}>
+      {showVideo && (
+        <div className="portfolio-factory-video-card">
           <div className="portfolio-compact-video-header">
             <Video size={15} aria-hidden="true" /> <span>{title}</span>
           </div>
@@ -72,10 +86,10 @@ export function FactoryProfileDetails({ seller }) {
             <YouTubePlayer videoUrl={url} title={title} showThumbnailFirst />
           </div>
         </div>
-      ))}
+      )}
 
         {/* ─── 3. Machinery Story & Process Capabilities ─────────────────────── */}
-        {seller.aboutFactory && (
+        {aboutFactory && (
           <motion.div
             className="portfolio-about-container"
             initial="hidden"
@@ -85,7 +99,7 @@ export function FactoryProfileDetails({ seller }) {
           >
             <div className="portfolio-about-card">
               <h3 className="portfolio-card-heading">Manufacturing Line & Process Overview</h3>
-              <p className="portfolio-prose">{seller.aboutFactory}</p>
+              <p className="portfolio-prose">{aboutFactory}</p>
             </div>
           </motion.div>
         )}
@@ -116,10 +130,8 @@ export function FactoryProfileDetails({ seller }) {
 export default function FactorySection({ seller }) {
   const [activePhoto, setActivePhoto] = useState(null);
   const viewer = useRef(null);
-  const rawPhotos = [seller.manufacturingPlants, seller.factoryPhotos, seller.gallery]
-    .find((items) => Array.isArray(items) && items.length) || [];
-  const photos = rawPhotos.map((photo) => resolveImageUrl(photo)).filter(Boolean);
-  if (!photos.length) return null;
+  const photos = getFactoryPhotos(seller);
+  if (!photos.length && !hasFactorySpecsOrTour(seller)) return null;
 
   function openPhoto(index) {
     setActivePhoto(index);
@@ -133,7 +145,7 @@ export default function FactorySection({ seller }) {
   return (
     <section id="factory" className="portfolio-section">
       <div className="portfolio-container">
-        <div className="portfolio-factory-photos">
+        {photos.length > 0 && <div className="portfolio-factory-photos">
           <div className="portfolio-factory-photos-heading">
             <div><h2 className="portfolio-section-title">Factory photos</h2>
               <p>Seller-provided · {photos.length} {photos.length === 1 ? 'photo' : 'photos'}</p></div>
@@ -154,10 +166,12 @@ export default function FactorySection({ seller }) {
               </button>
             ))}
           </div>}
-        </div>
+        </div>}
+        {photos.length === 0 && <h2 className="portfolio-section-title">Factory</h2>}
+        <FactoryProfileDetails seller={seller} byPhotos />
       </div>
 
-      <dialog ref={viewer} className="portfolio-factory-viewer" aria-label="Factory photos"
+      {photos.length > 0 && <dialog ref={viewer} className="portfolio-factory-viewer" aria-label="Factory photos"
         onClose={() => setActivePhoto(null)}
         onClick={(event) => { if (event.target === event.currentTarget) viewer.current?.close(); }}
         onKeyDown={({ key }) => {
@@ -174,7 +188,7 @@ export default function FactorySection({ seller }) {
             <button type="button" aria-label="Next photo" onClick={() => movePhoto(1)}><ChevronRight size={22} /></button>
           </div>}
         </>}
-      </dialog>
+      </dialog>}
     </section>
   );
 }

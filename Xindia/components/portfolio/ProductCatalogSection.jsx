@@ -12,6 +12,9 @@ import {
   FileText,
   Building2,
   Grid2X2,
+  List,
+  MessageCircle,
+  Phone,
   Monitor,
   Send,
   ShieldCheck,
@@ -19,6 +22,7 @@ import {
 } from 'lucide-react';
 import { resolveImageUrl } from '@/lib/image';
 import PortfolioImage from './PortfolioImage';
+import { usePortfolioContact, PortfolioContactFeedback } from './PortfolioContactControls';
 import { trackPortfolioEvent } from '@/lib/portfolioAnalytics';
 import './PortfolioCatalog.css';
 
@@ -28,6 +32,7 @@ const categoryIcons = {
   'construction-materials': Building2,
   'hardware-machinery': Wrench,
 };
+const CATEGORY_IMAGE_FALLBACK_LIMIT = 3;
 
 export default function ProductCatalogSection({ products = [], totalProducts = products.length, categories: initialCategories = [], initialCategory = 'ALL', seller, showRequirement = true }) {
   const [catalogProducts, setCatalogProducts] = useState(products);
@@ -41,6 +46,9 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
   const firstFilterEffect = useRef(true);
+  const picker = useRef(null);
+  const [whatsAppProduct, setWhatsAppProduct] = useState('');
+  const contact = usePortfolioContact({ sellerSlug: seller?.slug, sellerId: seller?._id || seller?.id, sellerName: seller?.name });
 
   useEffect(() => {
     setCatalogProducts(products);
@@ -134,6 +142,23 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
 
   const filteredProducts = catalogProducts;
 
+  const productPhotosByCategory = useMemo(() => {
+    const photosByCategory = new Map();
+    for (const product of [...products, ...catalogProducts]) {
+      const categoryId = product.categoryId?._id || product.categoryId;
+      if (!categoryId) continue;
+      const id = String(categoryId);
+      const photos = photosByCategory.get(id) || new Set();
+      const gallery = Array.isArray(product.images) ? product.images : [];
+      for (const source of [product.imageUrl, ...gallery]) {
+        const url = resolveImageUrl(source);
+        if (url) photos.add(url);
+      }
+      photosByCategory.set(id, photos);
+    }
+    return photosByCategory;
+  }, [products, catalogProducts]);
+
   const selectCategory = (category) => {
     setSelectedCategory(category);
     setSearchQuery('');
@@ -162,18 +187,30 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
   };
 
   return (
-    <section id="products" className="portfolio-section">
+    <section className="portfolio-section portfolio-catalogue-products">
       <div className="portfolio-container">
         {categories.length > 0 && (
-          <div className="portfolio-catalogue-categories">
-            <h2 className="portfolio-section-title">Catalogue</h2>
+          <div id="portfolio-categories" className="portfolio-catalogue-categories">
+            <h2 className="portfolio-section-title">Main categories</h2>
             <div className="portfolio-catalogue-category-list">
               {[{ id: 'ALL', name: 'All products' }, ...categories].map((category) => {
                 const Icon = category.id === 'ALL' ? Grid2X2 : categoryIcons[category.slug] || Package;
+                const image = resolveImageUrl(category.imageUrl);
+                const fallbackSources = [...(productPhotosByCategory.get(category.id) || [])]
+                  .filter((url) => url !== image)
+                  .slice(0, CATEGORY_IMAGE_FALLBACK_LIMIT);
                 return (
                   <button type="button" key={category.id} aria-pressed={selectedCategory === category.id}
                     onClick={() => selectCategory(category.id)}>
-                    <span><Icon size={22} aria-hidden="true" /></span>
+                    <span>
+                      <PortfolioImage
+                        src={image}
+                        fallbackSources={fallbackSources}
+                        fallback={<Icon size={22} aria-hidden="true" />}
+                        alt=""
+                        loading="lazy"
+                      />
+                    </span>
                     {category.name}
                   </button>
                 );
@@ -338,6 +375,7 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
                     </div>
 
                     <div className="portfolio-product-card-footer">
+                      {p.categoryName && <span className="portfolio-card-category">{p.categoryName}</span>}
                       <div className="portfolio-product-custom-tags">
                         {hasLogo && (
                           <span className="portfolio-custom-tag">
@@ -351,16 +389,12 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
                         )}
                       </div>
 
-                      <button
-                        type="button"
-                        className="portfolio-product-quick-rfq-btn"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openProductDetails(p);
-                        }}
-                      >
-                        View details
-                      </button>
+                      <div className="portfolio-card-contact-actions">
+                        <button type="button" disabled={contact.busy} onClick={() => contact.reveal('phone', p)}
+                          aria-label={`Call seller about ${p.name}`}><Phone size={14} aria-hidden="true" /> Call</button>
+                        <button type="button" onClick={() => contact.chat(p)}
+                          aria-label={`Chat about ${p.name}`}><MessageCircle size={14} aria-hidden="true" /> Chat</button>
+                      </div>
                     </div>
                   </div>
                 </motion.article>
@@ -379,8 +413,33 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
         )}
         {loadMoreError && <p role="status" style={{ textAlign: 'center', color: '#B91C1C', marginTop: 12 }}>{loadMoreError}</p>}
       </div>
-
-
+      <nav className="portfolio-contact-dock" aria-label="Catalogue contact actions">
+        {categories.length > 0 && <a href="#portfolio-categories"><List size={17} aria-hidden="true" /> Categories</a>}
+        {showRequirement && <a href="#contact"><Send size={17} aria-hidden="true" /> Send inquiry</a>}
+        <button type="button" disabled={contact.busy} onClick={() => {
+          if (catalogProducts.length === 1) contact.reveal('whatsapp', catalogProducts[0]);
+          else if (catalogProducts.length) picker.current?.showModal();
+          else contact.reveal('whatsapp');
+        }}><MessageCircle size={17} aria-hidden="true" /> WhatsApp</button>
+      </nav>
+      <dialog ref={picker} className="portfolio-action-dialog" aria-labelledby="portfolio-wa-title">
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          const product = catalogProducts.find(({ _id }) => String(_id) === whatsAppProduct);
+          if (!product) return;
+          picker.current.close();
+          contact.reveal('whatsapp', product);
+        }}>
+          <h2 id="portfolio-wa-title">Which product are you asking about?</h2>
+          <label>Product<select value={whatsAppProduct} required onChange={(event) => setWhatsAppProduct(event.target.value)}>
+            <option value="">Choose a product</option>
+            {catalogProducts.map((product) => <option key={product._id} value={product._id}>{product.name}</option>)}
+          </select></label>
+          <button type="submit" className="portfolio-custom-requirement">Continue to WhatsApp</button>
+          <button type="button" className="portfolio-action-secondary" onClick={() => picker.current.close()}>Cancel</button>
+        </form>
+      </dialog>
+      <PortfolioContactFeedback contact={contact} />
     </section>
   );
 }

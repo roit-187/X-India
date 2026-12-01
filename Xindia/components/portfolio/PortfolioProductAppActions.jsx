@@ -3,15 +3,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, MessageCircle, X } from 'lucide-react';
 import { trackPortfolioEvent } from '@/lib/portfolioAnalytics';
+import { launchAndroidPortfolioChat } from '@/lib/portfolioContact';
 import PublicProductInquiryForm from './PublicProductInquiryForm';
 import './PortfolioContactActions.css';
 
-export default function PortfolioProductAppActions({ appUrl, playStoreUrl, sellerSlug, productId, product, children, listenForContact = false, inlineForm = false }) {
+export default function PortfolioProductAppActions({ appUrl, playStoreUrl, sellerSlug, productId, product, children, whatsapp, listenForContact = false, inlineForm = false }) {
   const [showGetApp, setShowGetApp] = useState(false);
   const [showDirectRfq, setShowDirectRfq] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const timerRef = useRef(null);
-  const visibilityRef = useRef(null);
+  const cancelLaunch = useRef(null);
   const formRef = useRef(null);
   const buttonRef = useRef(null);
   const dialogRef = useRef(null);
@@ -45,10 +45,7 @@ export default function PortfolioProductAppActions({ appUrl, playStoreUrl, selle
     return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', trapFocus); previous?.focus?.(); };
   }, [showGetApp, showDirectRfq]);
 
-  useEffect(() => () => {
-    window.clearTimeout(timerRef.current);
-    if (visibilityRef.current) document.removeEventListener('visibilitychange', visibilityRef.current);
-  }, []);
+  useEffect(() => () => cancelLaunch.current?.(), []);
 
   useEffect(() => {
     if (showForm) formRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
@@ -68,25 +65,9 @@ export default function PortfolioProductAppActions({ appUrl, playStoreUrl, selle
 
   const promptForApp = () => {
     trackPortfolioEvent(sellerSlug, 'contact_click', productId ? { productId } : {});
-    window.clearTimeout(timerRef.current);
-    if (visibilityRef.current) document.removeEventListener('visibilitychange', visibilityRef.current);
-    if (!/Android/i.test(window.navigator.userAgent)) {
-      setShowGetApp(true);
-      return;
-    }
-    const onVisibilityChange = () => {
-      if (document.hidden) {
-        window.clearTimeout(timerRef.current);
-        document.removeEventListener('visibilitychange', onVisibilityChange);
-      }
-    };
-    visibilityRef.current = onVisibilityChange;
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    timerRef.current = window.setTimeout(() => {
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      if (!document.hidden) setShowGetApp(true);
-    }, 1400);
-    window.location.assign(appUrl);
+    cancelLaunch.current?.();
+    cancelLaunch.current = appUrl && playStoreUrl ? launchAndroidPortfolioChat({ appUrl, playStoreUrl }) : null;
+    if (!cancelLaunch.current) setShowGetApp(true);
   };
 
   const declineApp = () => {
@@ -103,6 +84,7 @@ export default function PortfolioProductAppActions({ appUrl, playStoreUrl, selle
     <>
       <div className="public-product-actions">
         <button ref={buttonRef} type="button" className="public-product-primary" onClick={promptForApp}><MessageCircle size={16} /> Chat with this business</button>
+        {whatsapp}
       </div>
 
       {showForm && product && <div ref={formRef}><PublicProductInquiryForm product={product} sellerSlug={sellerSlug} /></div>}
