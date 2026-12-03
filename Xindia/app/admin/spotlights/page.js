@@ -70,6 +70,19 @@ const BANNER_PRESETS = {
   },
 };
 
+function FullImagePreview({ imageUrl, buttonText, width, height = 188 }) {
+  return (
+    <div style={{ width: '100%', maxWidth: width, height, margin: '0 auto 12px', position: 'relative', overflow: 'hidden', borderRadius: 16, background: '#0F172A' }}>
+      {imageUrl && <img src={imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+      {buttonText && (
+        <span style={{ position: 'absolute', right: 14, bottom: 12, padding: '5px 11px', borderRadius: 14, background: '#FFFFFF', color: '#0F172A', fontSize: 11, fontWeight: 700 }}>
+          {buttonText} →
+        </span>
+      )}
+    </div>
+  );
+}
+
 function SpotlightContent() {
   const { isSuperAdmin, loaded } = useAdminPermissions();
   const searchParams = useSearchParams();
@@ -145,6 +158,10 @@ function SpotlightContent() {
   const [bannerTargetKind, setBannerTargetKind] = useState('ENTITY');
   const [bannerDeepLinkUrl, setBannerDeepLinkUrl] = useState('');
   const [bannerBackground, setBannerBackground] = useState('');
+  const [bannerLayout, setBannerLayout] = useState('template');
+  const [bannerBackgroundTint, setBannerBackgroundTint] = useState(true);
+  const fullImageSlide = section === 'BANNERS' && bannerLayout === 'image';
+  const needsBannerEntity = !fullImageSlide || bannerTargetKind === 'ENTITY';
   const [previewWidth, setPreviewWidth] = useState(343);
 
   // Image Upload State for Banners
@@ -242,6 +259,7 @@ function SpotlightContent() {
   const handleSelectEntity = useCallback(async (entity) => {
     setSelectedEntity(entity);
     setFormTitle((prev) => prev || `${entity.title} — Spotlight`);
+    if (fullImageSlide) return;
     setFormHeadline(entity.title || '');
     setFormSubHeadline(entity.subtitle || '');
     setFormCustomImage(entity.imageUrl || '');
@@ -263,14 +281,11 @@ function SpotlightContent() {
         setBannerCtaText(d.cta?.text || 'Explore Now');
         setBannerPreset(d.preset || 'navy');
         setBannerThumbnail(d.thumbnailUrl || entity.imageUrl || '');
-        setBannerBackground(d.backgroundUrl || '');
-        setBannerTargetKind(d.target?.kind || 'ENTITY');
-        setBannerDeepLinkUrl(d.target?.deepLinkUrl || '');
       }
     } catch (err) {
       console.warn('Failed to fetch banner defaults:', err);
     }
-  }, []);
+  }, [fullImageSlide]);
 
   // Handle incoming shortcut params from Products or Manufacturers tables
   useEffect(() => {
@@ -403,7 +418,7 @@ function SpotlightContent() {
 
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
-    if (!selectedEntity) {
+    if (needsBannerEntity && !selectedEntity) {
       showToast(
         section === 'PRODUCTS'
           ? 'Please search and select a target Product.'
@@ -418,13 +433,18 @@ function SpotlightContent() {
       return;
     }
 
+    if (fullImageSlide && (!bannerBackground.trim() || (bannerTargetKind === 'CUSTOM_LINK' && !bannerDeepLinkUrl.trim()))) {
+      showToast('Add a slide image and fill in the selected button destination.', 'error');
+      return;
+    }
+
     try {
       setActionLoading(true);
       const payload = {
         title: formTitle.trim(),
         type: section === 'BANNERS' ? 'EXPLORE_BANNER' : formType,
-        targetEntityType: selectedEntity.type,
-        targetEntityId: selectedEntity.id,
+        targetEntityType: needsBannerEntity ? selectedEntity.type : undefined,
+        targetEntityId: needsBannerEntity ? selectedEntity.id : undefined,
         durationDays: formDurationDays,
         adminNotes: formNotes.trim(),
       };
@@ -442,11 +462,13 @@ function SpotlightContent() {
         payload.slotPosition = Number(formPriority) || 1;
       } else if (payload.type === 'EXPLORE_BANNER') {
         payload.slotPosition = Number(formSlot) || 1;
-        const finalThumbnail = bannerThumbnail.trim() || formCustomImage.trim() || selectedEntity.imageUrl || '';
+        const finalThumbnail = bannerThumbnail.trim() || formCustomImage.trim() || selectedEntity?.imageUrl || '';
         payload.bannerConfig = {
           version: 2,
+          layout: bannerLayout,
+          backgroundTint: bannerBackgroundTint,
           tagline: bannerTagline.trim() || 'Start Your Own',
-          title: bannerTitle.trim() || selectedEntity.title || 'Featured Opportunity',
+          title: fullImageSlide ? formTitle.trim() : bannerTitle.trim() || selectedEntity?.title || 'Featured Opportunity',
           metrics: bannerMetrics.map((m) => ({
             label: (m.label || '').trim(),
             value: (m.value || '').trim(),
@@ -611,6 +633,8 @@ function SpotlightContent() {
     setBannerPreset('navy');
     setBannerThumbnail('');
     setBannerBackground('');
+    setBannerLayout('template');
+    setBannerBackgroundTint(true);
     setBannerTargetKind('ENTITY');
     setBannerDeepLinkUrl('');
     setPreviewWidth(343);
@@ -739,7 +763,9 @@ function SpotlightContent() {
                     </span>
                   </div>
 
-                  {/* Simulated Mobile Card Mini Preview */}
+                  {cfg?.layout === 'image' ? (
+                    <FullImagePreview imageUrl={bgUrl} buttonText={cfg.target?.kind !== 'NONE' ? cfg.cta?.text : ''} height={138} />
+                  ) : (
                   <div
                     style={{
                       borderRadius: 12,
@@ -773,7 +799,7 @@ function SpotlightContent() {
                       style={{
                         position: 'absolute',
                         inset: 0,
-                        background: bgUrl
+                        background: bgUrl && cfg?.backgroundTint === false ? 'transparent' : bgUrl
                           ? `linear-gradient(135deg, ${preset.colors[0]}CC 0%, ${preset.colors[1]}F2 100%)`
                           : `linear-gradient(135deg, ${preset.colors[0]} 0%, ${preset.colors[1]} 100%)`,
                         zIndex: 1,
@@ -821,6 +847,7 @@ function SpotlightContent() {
                     </div>
                   </div>
 
+                  )}
                   {/* Reorder and Action Buttons */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
                     <div style={{ display: 'flex', gap: 6 }}>
@@ -845,6 +872,14 @@ function SpotlightContent() {
                     </div>
 
                     <div style={{ display: 'flex', gap: 6 }}>
+                      <button
+                        type="button"
+                        onClick={() => openCreateForSection(slotNum)}
+                        className="admin-btn admin-btn-secondary"
+                        style={{ padding: '4px 10px', fontSize: 11 }}
+                      >
+                        Replace
+                      </button>
                       <button
                         onClick={() => handleToggle(banner._id)}
                         className="admin-btn admin-btn-secondary"
@@ -1355,8 +1390,23 @@ function SpotlightContent() {
                 </div>
               )}
 
+              {section === 'BANNERS' && (
+                <label style={{ display: 'block', marginBottom: 14 }}>
+                  Slide layout
+                  <select className="admin-select" value={bannerLayout} onChange={(event) => {
+                    const layout = event.target.value;
+                    setBannerLayout(layout);
+                    setBannerTargetKind(layout === 'image' ? 'CATEGORIES' : 'ENTITY');
+                    setBannerCtaText(layout === 'image' ? 'Browse Categories' : 'Explore Now');
+                  }}>
+                    <option value="template">Banner template</option>
+                    <option value="image">Full image slide</option>
+                  </select>
+                </label>
+              )}
+
               {/* Entity Search & Select */}
-              <div style={{ marginBottom: 18 }}>
+              <div hidden={!needsBannerEntity} style={{ marginBottom: 18 }}>
                 <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: 6 }}>
                   {section === 'PRODUCTS' ? 'Select Target Product' : 'Select Target Business Listing'}
                 </label>
@@ -1491,7 +1541,13 @@ function SpotlightContent() {
                   </div>
 
                   {/* 1:1 Live Mobile Carousel Card */}
-                  {(() => {
+                  {fullImageSlide ? (
+                    <FullImagePreview
+                      imageUrl={bannerBackground.trim()}
+                      buttonText={bannerTargetKind !== 'NONE' ? bannerCtaText.trim() || 'Explore Now' : ''}
+                      width={previewWidth}
+                    />
+                  ) : (() => {
                     const preset = BANNER_PRESETS[bannerPreset] || BANNER_PRESETS.navy;
                     const finalImg = bannerThumbnail || formCustomImage || selectedEntity?.imageUrl || '';
                     const finalBg = bannerBackground.trim();
@@ -1532,7 +1588,7 @@ function SpotlightContent() {
                           style={{
                             position: 'absolute',
                             inset: 0,
-                            background: finalBg
+                            background: finalBg && !bannerBackgroundTint ? 'transparent' : finalBg
                               ? `linear-gradient(135deg, ${preset.colors[0]}CC 0%, ${preset.colors[1]}F2 100%)`
                               : `linear-gradient(135deg, ${preset.colors[0]} 0%, ${preset.colors[1]} 100%)`,
                             zIndex: 1,
@@ -1681,6 +1737,7 @@ function SpotlightContent() {
 
                   {/* ── Granular Edit Controls ── */}
                   <div style={{ background: '#F8FAFC', borderRadius: 12, border: '1px solid #E2E8F0', padding: 16 }}>
+                    <div hidden={fullImageSlide}>
                     {/* 1. Tagline & Main Title */}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 12, marginBottom: 14 }}>
                       <div>
@@ -1874,9 +1931,10 @@ function SpotlightContent() {
                     </div>
 
                     {/* 4.5. Custom Full Banner Background Image */}
+                    </div>
                     <div style={{ marginBottom: 14 }}>
                       <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#475569', textTransform: 'uppercase', marginBottom: 6 }}>
-                        Full Banner Background Image (Custom Photo / Texture)
+                        {fullImageSlide ? 'Slide image' : 'Full banner background image'}
                       </label>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
                         <input
@@ -1901,7 +1959,7 @@ function SpotlightContent() {
                           }}
                         >
                           <Upload size={14} />
-                          {uploadingBgImage ? 'Uploading to R2...' : 'Upload Background Photo'}
+                          {uploadingBgImage ? 'Uploading…' : 'Upload image'}
                         </label>
 
                         {bannerBackground && (
@@ -1911,7 +1969,7 @@ function SpotlightContent() {
                             className="admin-btn admin-btn-secondary"
                             style={{ fontSize: 11, padding: '6px 10px', color: '#DC2626' }}
                           >
-                            Reset to Default Texture
+                            {fullImageSlide ? 'Remove image' : 'Reset to default texture'}
                           </button>
                         )}
                       </div>
@@ -1923,11 +1981,18 @@ function SpotlightContent() {
                         className="admin-input"
                         style={{ width: '100%', height: 34, fontSize: 12 }}
                       />
-                      <span style={{ fontSize: 11, color: '#64748B', display: 'block', marginTop: 4 }}>
-                        Replaces the default blue card texture while preserving the gradient scrim for 100% text readability.
-                      </span>
+                      {!fullImageSlide && bannerBackground.trim() && (
+                        <label style={{ display: 'block', marginTop: 8 }}>
+                          Background tint
+                          <select className="admin-select" value={bannerBackgroundTint ? 'theme' : 'none'} onChange={(event) => setBannerBackgroundTint(event.target.value === 'theme')}>
+                            <option value="theme">Use selected theme</option>
+                            <option value="none">None</option>
+                          </select>
+                        </label>
+                      )}
                     </div>
 
+                    <div hidden={fullImageSlide}>
                     {/* 5. Custom Thumbnail Upload Controls */}
                     <div style={{ marginBottom: 14 }}>
                       <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#475569', textTransform: 'uppercase', marginBottom: 6 }}>
@@ -1975,12 +2040,36 @@ function SpotlightContent() {
                       </div>
                     </div>
 
+                    </div>
+                    {fullImageSlide && (
+                      <div style={{ marginBottom: 14 }}>
+                        <label style={{ display: 'block' }}>
+                          Button destination
+                          <select className="admin-select" value={bannerTargetKind} onChange={(event) => {
+                            const kind = event.target.value;
+                            setBannerTargetKind(kind);
+                            setBannerCtaText(kind === 'CATEGORIES' ? 'Browse Categories' : 'Explore Now');
+                          }}>
+                            <option value="CATEGORIES">Browse categories</option>
+                            <option value="CUSTOM_LINK">Custom link</option>
+                            <option value="ENTITY">Open selected listing</option>
+                            <option value="NONE">No button</option>
+                          </select>
+                        </label>
+                        {bannerTargetKind !== 'NONE' && (
+                          <label style={{ display: 'block', marginTop: 8 }}>
+                            Button label
+                            <input className="admin-input" value={bannerCtaText} maxLength={20} onChange={(event) => setBannerCtaText(event.target.value)} />
+                          </label>
+                        )}
+                      </div>
+                    )}
                     {/* 6. Navigation Destination Target */}
                     <div>
-                      <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#475569', textTransform: 'uppercase', marginBottom: 6 }}>
+                      <label hidden={fullImageSlide} style={{ fontSize: 11, fontWeight: 700, color: '#475569', textTransform: 'uppercase', marginBottom: 6 }}>
                         Slide Click Navigation Destination
                       </label>
-                      <div style={{ display: 'flex', gap: 12, marginBottom: 8 }}>
+                      {!fullImageSlide && <div style={{ display: 'flex', gap: 12, marginBottom: 8 }}>
                         <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, cursor: 'pointer', color: '#1E293B', fontWeight: 600 }}>
                           <input
                             type="radio"
@@ -2001,7 +2090,7 @@ function SpotlightContent() {
                           />
                           Custom In-App Deep Link or URL
                         </label>
-                      </div>
+                      </div>}
 
                       {bannerTargetKind === 'CUSTOM_LINK' && (
                         <input
@@ -2204,7 +2293,7 @@ function SpotlightContent() {
                   type="submit"
                   className="admin-btn admin-btn-primary"
                   style={{ background: section === 'BANNERS' ? '#7C3AED' : '#E8581C' }}
-                  disabled={actionLoading}
+                  disabled={actionLoading || uploadingBgImage}
                 >
                   {actionLoading ? 'Activating...' : section === 'BANNERS' ? 'Publish Banner Slide' : 'Activate Promotion'}
                 </button>

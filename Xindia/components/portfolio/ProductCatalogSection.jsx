@@ -34,7 +34,7 @@ const categoryIcons = {
 };
 const CATEGORY_IMAGE_FALLBACK_LIMIT = 3;
 
-export default function ProductCatalogSection({ products = [], totalProducts = products.length, categories: initialCategories = [], initialCategory = 'ALL', seller, showRequirement = true }) {
+export default function ProductCatalogSection({ products = [], totalProducts = products.length, categories: initialCategories = [], initialCategory = 'ALL', seller, showRequirement = true, embeddedTitle }) {
   const [catalogProducts, setCatalogProducts] = useState(products);
   const [categories, setCategories] = useState(initialCategories);
   const [totalProductCount, setTotalProductCount] = useState(totalProducts);
@@ -162,6 +162,7 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
   const selectCategory = (category) => {
     setSelectedCategory(category);
     setSearchQuery('');
+    if (embeddedTitle) return;
     const url = new URL(window.location.href);
     if (category === 'ALL') url.searchParams.delete('category');
     else url.searchParams.set('category', category);
@@ -174,7 +175,7 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
     const params = new URLSearchParams();
     if (['qr', 'direct_share', 'app', 'search'].includes(source)) params.set('src', source);
     const query = params.toString();
-    window.location.assign(`/product/${encodeURIComponent(product._id)}${query ? `?${query}` : ''}`);
+    window.open(`/product/${encodeURIComponent(product._id)}${query ? `?${query}` : ''}`, '_blank', 'noopener,noreferrer');
   };
 
   const itemVariants = {
@@ -187,11 +188,15 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
   };
 
   return (
-    <section className="portfolio-section portfolio-catalogue-products">
+    <section className={embeddedTitle ? 'public-product-catalogue portfolio-catalogue-products' : 'portfolio-section portfolio-catalogue-products'}
+      aria-labelledby={embeddedTitle ? 'product-seller-catalogue' : undefined}>
       <div className="portfolio-container">
+        {embeddedTitle && <h2 id="product-seller-catalogue" className="public-product-catalogue-title">{embeddedTitle}</h2>}
         {categories.length > 0 && (
           <div id="portfolio-categories" className="portfolio-catalogue-categories">
-            <h2 className="portfolio-section-title">Main categories</h2>
+            {embeddedTitle
+              ? <h3 className="public-product-category-label">Filter by category</h3>
+              : <h2 className="portfolio-section-title">Main categories</h2>}
             <div className="portfolio-catalogue-category-list">
               {[{ id: 'ALL', name: 'All products' }, ...categories].map((category) => {
                 const Icon = category.id === 'ALL' ? Grid2X2 : categoryIcons[category.slug] || Package;
@@ -218,7 +223,7 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
             </div>
           </div>
         )}
-        <h2 className="portfolio-visually-hidden">Products</h2>
+        {!embeddedTitle && <h2 className="portfolio-visually-hidden">Products</h2>}
         <div className="portfolio-catalog-toolbar portfolio-catalogue-toolbar">
           <div className="portfolio-search-box">
             <Search size={16} className="portfolio-search-icon" />
@@ -413,7 +418,7 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
         )}
         {loadMoreError && <p role="status" style={{ textAlign: 'center', color: '#B91C1C', marginTop: 12 }}>{loadMoreError}</p>}
       </div>
-      <nav className="portfolio-contact-dock" aria-label="Catalogue contact actions">
+      {!embeddedTitle && <><nav className="portfolio-contact-dock" aria-label="Catalogue contact actions">
         {categories.length > 0 && <a href="#portfolio-categories"><List size={17} aria-hidden="true" /> Categories</a>}
         {showRequirement && <a href="#contact"><Send size={17} aria-hidden="true" /> Send inquiry</a>}
         <button type="button" disabled={contact.busy} onClick={() => {
@@ -438,7 +443,7 @@ export default function ProductCatalogSection({ products = [], totalProducts = p
           <button type="submit" className="portfolio-custom-requirement">Continue to WhatsApp</button>
           <button type="button" className="portfolio-action-secondary" onClick={() => picker.current.close()}>Cancel</button>
         </form>
-      </dialog>
+      </dialog></>}
       <PortfolioContactFeedback contact={contact} />
     </section>
   );

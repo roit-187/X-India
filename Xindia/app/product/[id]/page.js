@@ -1,12 +1,28 @@
 import { notFound } from 'next/navigation';
-import { getPublicProduct, getSeller, getSystemConfig, getSellerDestination } from '@/lib/api';
+import { ArrowRight, Building2, ShieldCheck } from 'lucide-react';
+import {
+  getPublicProduct,
+  getSeller,
+  getSellerDestination,
+  getSellerOpportunities,
+  getSellerProducts,
+  getSellerReviews,
+  getSystemConfig,
+} from '@/lib/api';
 import { resolveImageUrl } from '@/lib/image';
 import PortfolioProductAppActions from '@/components/portfolio/PortfolioProductAppActions';
 import PortfolioWhatsAppButton from '@/components/portfolio/PortfolioContactControls';
 import { getPortfolioChatLinks } from '@/lib/portfolioContact';
 import PortfolioImage from '@/components/portfolio/PortfolioImage';
 import PublicProductGallery from '@/components/portfolio/PublicProductGallery';
+import PublicProductVariants from '@/components/portfolio/PublicProductVariants';
+import PortfolioStickyNav from '@/components/portfolio/PortfolioStickyNav';
+import ProductSellerSections from '@/components/portfolio/ProductSellerSections';
+import ProductCatalogSection from '@/components/portfolio/ProductCatalogSection';
 import YouTubePlayer from '@/components/common/YouTubePlayer';
+import '../../portfolio.css';
+import '@/components/portfolio/PortfolioHero.css';
+import '@/components/portfolio/PortfolioCatalog.css';
 import './product.css';
 
 export const dynamic = 'force-dynamic';
@@ -36,20 +52,34 @@ export default async function PublicProductPage({ params, searchParams }) {
   const product = await getPublicProduct(params.id);
   if (!product) notFound();
   const sellerSlug = product.sellerProfile?.slug;
-  if (!sellerSlug || !await getSellerDestination(sellerSlug)) notFound();
-  const seller = sellerSlug ? await getSeller(sellerSlug) : null;
-  if (!seller) notFound();
+  if (!sellerSlug) notFound();
+  const [destination, seller] = await Promise.all([getSellerDestination(sellerSlug), getSeller(sellerSlug)]);
+  if (!destination || !seller) notFound();
   const sellerName = seller?.name || product.sellerProfile?.name || product.sellerName || '';
+  const sellerLocation = [seller.stateName, seller.countryName].filter(Boolean).join(', ');
   const galleryProduct = { name: product.name, imageUrl: product.imageUrl, images: product.images };
   const inquiryProduct = { _id: product._id, name: product.name, sku: product.sku };
-  const config = await getSystemConfig();
+  const [config, [catalogResult, reviewsResult, opportunitiesResult]] = await Promise.all([
+    getSystemConfig(),
+    Promise.allSettled([
+      getSellerProducts(sellerSlug),
+      getSellerReviews(sellerSlug),
+      getSellerOpportunities(sellerSlug),
+    ]),
+  ]);
+  const catalog = catalogResult.value;
+  const opportunities = opportunitiesResult.value?.opportunities || [];
 
   const image = resolveImageUrl(product.imageUrl || product.images?.[0]);
   const requestedSource = typeof searchParams?.src === 'string' ? searchParams.src : '';
   const portfolioSource = ['qr', 'direct_share', 'app', 'search'].includes(requestedSource) ? requestedSource : 'unknown';
-  const returnToProducts = sellerSlug
-    ? `/p/${encodeURIComponent(sellerSlug)}${portfolioSource !== 'unknown' ? `?src=${encodeURIComponent(portfolioSource)}` : ''}#products`
-    : '/';
+  const productQuery = portfolioSource !== 'unknown' ? `?src=${encodeURIComponent(portfolioSource)}` : '';
+  const portfolioQuery = new URLSearchParams(productQuery);
+  if (destination.destination) portfolioQuery.set('standard', '1');
+  const portfolioHref = `/p/${encodeURIComponent(sellerSlug)}${portfolioQuery.size ? `?${portfolioQuery}` : ''}`;
+  const subcategory = product.customSubCategory || product.subCategory?.replace(/-/g, ' ');
+  const storageTemperature = product.storageSpecs?.storageTemperature?.trim();
+  const showStorageTemperature = storageTemperature && (storageTemperature !== 'Ambient' || product.storageSpecs?.shelfLifeMonths > 0);
   const chatLinks = getPortfolioChatLinks({
     sellerId: seller._id || seller.id, sellerSlug, productId: String(product._id || params.id),
     source: portfolioSource, playStoreUrl: config?.appVersionPolicy?.playStoreUrl,
@@ -75,11 +105,10 @@ export default async function PublicProductPage({ params, searchParams }) {
   };
 
   return (
-    <main className="public-product-page">
-      <div className="public-product-shell">
-        <a className="public-product-back" href={returnToProducts}>
-          ← {sellerSlug ? `Back to ${sellerName} products` : 'Back to XINDIA marketplace'}
-        </a>
+    <main className="portfolio-showroom-wrapper portfolio-catalogue-layout public-product-showroom" data-theme={seller.portfolioCustomization?.theme || 'industrial'}>
+      <PortfolioStickyNav seller={seller} portfolioHref={portfolioHref} totalProducts={catalog?.total ?? 1}
+        totalReviews={reviewsResult.value?.totalReviews ?? 0} totalOpportunities={opportunitiesResult.value?.total ?? opportunities.length} />
+      <div className="public-product-page public-product-shell">
         <div className="public-product-grid">
           <PublicProductGallery product={galleryProduct} />
           <article className="public-product-info">
@@ -91,7 +120,25 @@ export default async function PublicProductPage({ params, searchParams }) {
               </div>
             )}
             <h1>{product.name}</h1>
-            {sellerName && <p className="public-product-seller">Sold by <strong>{sellerName}</strong></p>}
+            {sellerName && (
+              <div className="public-product-seller-card">
+                <div className="public-product-seller-logo">
+                  <PortfolioImage src={seller.logo} alt=""
+                    fallback={<Building2 size={22} aria-hidden="true" />} />
+                </div>
+                <div className="public-product-seller-details">
+                  <span className="public-product-seller-label">Sold by</span>
+                  <strong>{sellerName}</strong>
+                  {sellerLocation && <span className="public-product-seller-label">{sellerLocation}</span>}
+                  {seller.verified === true && <span className="public-product-seller-verified">
+                    <ShieldCheck size={14} aria-hidden="true" /> XINDIA Verified Seller
+                  </span>}
+                  <a className="public-product-seller-link" href={`${portfolioHref}#overview`}>
+                    View seller profile <ArrowRight size={15} aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+            )}
             <div className="public-product-price">
               {product.priceDisplayMode === 'on_request'
                 ? 'Price on request'
@@ -101,15 +148,21 @@ export default async function PublicProductPage({ params, searchParams }) {
               {product.unit ? <span> / {product.unit}</span> : null}
             </div>
             <div className="public-product-meta-grid">
+              {typeof product.availability === 'boolean' && <p className="public-product-meta"><strong>Availability:</strong> {product.availability ? 'Available' : 'Unavailable'}</p>}
               {product.moq != null && <p className="public-product-meta"><strong>Minimum order:</strong> {product.moq} {product.unit || ''}</p>}
               {product.deliveryTimeConfirmed && product.deliveryTime && <p className="public-product-meta"><strong>Dispatch estimate:</strong> {product.deliveryTime}</p>}
               {product.countryOfOrigin && <p className="public-product-meta"><strong>Origin:</strong> {product.countryOfOrigin}</p>}
+              {product.location && <p className="public-product-meta"><strong>Product location:</strong> {product.location}</p>}
+              {product.supplierRole && <p className="public-product-meta"><strong>Supplier role:</strong> {product.supplierRole}</p>}
+              {subcategory && <p className="public-product-meta"><strong>Subcategory:</strong> {subcategory}</p>}
               {product.sku && <p className="public-product-meta"><strong>SKU:</strong> {product.sku}</p>}
               {product.modelNumber && <p className="public-product-meta"><strong>Model:</strong> {product.modelNumber}</p>}
               {product.pricingTerms && <p className="public-product-meta"><strong>Trade terms:</strong> {product.pricingTerms}</p>}
               {product.isGstInclusive != null && <p className="public-product-meta"><strong>Tax:</strong> {product.isGstInclusive ? 'GST inclusive' : 'GST not included'}</p>}
+              {Number.isFinite(product.gstRate) && <p className="public-product-meta"><strong>GST rate:</strong> {product.gstRate}%</p>}
             </div>
             <PortfolioProductAppActions
+              chatLabel="Chat"
               appUrl={chatLinks?.appUrl}
               playStoreUrl={chatLinks?.playStoreUrl}
               sellerSlug={sellerSlug}
@@ -118,22 +171,7 @@ export default async function PublicProductPage({ params, searchParams }) {
               whatsapp={<PortfolioWhatsAppButton sellerSlug={sellerSlug} sellerId={seller._id || seller.id}
                 sellerName={sellerName} product={inquiryProduct} playStoreUrl={chatLinks?.playStoreUrl} />}
             />
-            {Array.isArray(product.variants) && product.variants.length > 0 && (
-              <section className="public-product-section">
-                <h2>Available variants</h2>
-                <div className="public-product-variants">
-                  {product.variants.filter((variant) => variant && typeof variant === 'object').map((variant, index) => {
-                    const dimensions = Object.values(variant.dimensionValues || {}).filter(Boolean).join(' · ');
-                    return <div className="public-product-variant" key={variant._id || index}>
-                      <span>{variant.combinationLabel || dimensions || variant.name || `Variant ${index + 1}`}</span>
-                      {variant.price != null && <strong>₹{variant.price}{product.unit ? ` / ${product.unit}` : ''}</strong>}
-                      {variant.moq && <small>MOQ: {variant.moq} {variant.unit || product.unit || ''}</small>}
-                      {variant.available === false && <small>Unavailable</small>}
-                    </div>;
-                  })}
-                </div>
-              </section>
-            )}
+            <PublicProductVariants options={product.variationOptions} variants={product.variants} unit={product.unit} />
             {Array.isArray(product.tieredPrices) && product.tieredPrices.length > 0 && (
               <section className="public-product-section">
                 <h2>Volume batch pricing</h2>
@@ -146,6 +184,7 @@ export default async function PublicProductPage({ params, searchParams }) {
               <section className="public-product-section public-product-sample">
                 <h2>Samples available</h2>
                 <p>{product.samplePolicy.price != null ? `Sample price: ₹${product.samplePolicy.price}` : ''}{product.samplePolicy.price != null && product.samplePolicy.leadTimeDays ? ' · ' : ''}{product.samplePolicy.leadTimeDays ? `Dispatch estimate: ${product.samplePolicy.leadTimeDays}${/^\d+$/.test(String(product.samplePolicy.leadTimeDays)) ? ' days' : ''}` : ''}</p>
+                {product.samplePolicy.maxQuantity > 0 && <p>Maximum sample quantity: {product.samplePolicy.maxQuantity}</p>}
               </section>
             )}
             {(product.customizationCapabilities?.hasLogoPrinting || product.customizationCapabilities?.hasCustomPackaging || product.customizationCapabilities?.hasCustomDesign) && (
@@ -179,32 +218,50 @@ export default async function PublicProductPage({ params, searchParams }) {
                 </div>
               </section>
             )}
-            {(product.productionCapacity?.quantity > 0 || product.warranty?.durationMonths > 0 || product.storageSpecs?.shelfLifeMonths > 0 || product.certifications?.length > 0 || product.hsnCode) && (
+            {(product.productionCapacity?.quantity > 0 || product.warranty?.durationMonths > 0 || product.storageSpecs?.shelfLifeMonths > 0 || showStorageTemperature || product.certifications?.length > 0 || product.hsnCode) && (
               <section className="public-product-section">
                 <h2>Supply, quality and care</h2>
                 <div className="public-product-specs">
                   {product.productionCapacity?.quantity > 0 && <div><span>Production capacity</span><strong>{product.productionCapacity.quantity} {product.unit || ''} / {product.productionCapacity.frequency}</strong></div>}
                   {product.warranty?.durationMonths > 0 && <div><span>Warranty</span><strong>{product.warranty.durationMonths} months{product.warranty.warrantyType && product.warranty.warrantyType !== 'None' ? ` · ${product.warranty.warrantyType}` : ''}</strong></div>}
-                  {product.storageSpecs?.shelfLifeMonths > 0 && <div><span>Shelf life</span><strong>{product.storageSpecs.shelfLifeMonths} months{product.storageSpecs.storageTemperature ? ` · ${product.storageSpecs.storageTemperature}` : ''}</strong></div>}
+                  {product.storageSpecs?.shelfLifeMonths > 0 && <div><span>Shelf life</span><strong>{product.storageSpecs.shelfLifeMonths} months</strong></div>}
+                  {showStorageTemperature && <div><span>Storage temperature</span><strong>{storageTemperature}</strong></div>}
                   {product.hsnCode && <div><span>HSN</span><strong>{product.hsnCode}</strong></div>}
                   {Array.isArray(product.certifications) && product.certifications.length > 0 && <div><span>Seller-listed product certifications</span><strong>{product.certifications.join(', ')}</strong></div>}
                 </div>
               </section>
             )}
             {product.description && <section className="public-product-section"><h2>Product overview</h2><p className="public-product-description">{product.description}</p></section>}
-            {Array.isArray(product.descriptionSections) && product.descriptionSections.filter((section) => section?.title || section?.text || section?.content || section?.imageUrl).sort((a, b) => (a.order || 0) - (b.order || 0)).map((section, index) => (
-              <section className="public-product-section" key={`description-section-${index}`}>
-                {section.title && <h2>{section.title}</h2>}
-                {(section.text || section.content) && <p className="public-product-description">{section.text || section.content}</p>}
-                {section.imageUrl && <PortfolioImage src={resolveImageUrl(section.imageUrl)} alt={section.title || product.name} className="public-product-description-image" placeholderLabel="Product detail image not provided" />}
-              </section>
-            ))}
             {product.videoUrl && <section className="public-product-section"><h2>Product video</h2><YouTubePlayer videoUrl={product.videoUrl} title={product.name} showThumbnailFirst /></section>}
             {datasheetUrl && <section className="public-product-section"><h2>Technical documents</h2><a href={datasheetUrl} target="_blank" rel="noopener noreferrer">Open product datasheet ↗</a></section>}
-            {sellerSlug && <a className="public-product-seller-link" href={`/p/${encodeURIComponent(sellerSlug)}${portfolioSource !== 'unknown' ? `?src=${encodeURIComponent(portfolioSource)}` : ''}#contact`}>View seller profile</a>}
           </article>
         </div>
+        {Array.isArray(product.descriptionSections) && product.descriptionSections.filter((section) => section?.title || section?.text || section?.content || section?.imageUrl).sort((a, b) => (a.order || 0) - (b.order || 0)).map((section, index) => (
+          <section className="public-product-detail-section" key={`description-section-${index}`}>
+            {(section.title || section.text || section.content) && <div className="public-product-detail-copy">
+              {section.title && <h2>{section.title}</h2>}
+              {(section.text || section.content) && <p className="public-product-description">{section.text || section.content}</p>}
+            </div>}
+            {section.imageUrl && <PortfolioImage src={resolveImageUrl(section.imageUrl)} alt={section.title || product.name} className="public-product-description-image" placeholderLabel="Product detail image not provided" />}
+          </section>
+        ))}
+        {product.reviewHighlights?.length > 0 && (
+          <section className="public-product-section" aria-labelledby="product-review-highlights">
+            <h2 id="product-review-highlights">Product reviews rated 3 stars and above</h2>
+            <ul className="public-product-review-list" tabIndex={0} aria-labelledby="product-review-highlights">
+              {product.reviewHighlights.map((review) => <li key={review.id}>
+                <strong>{review.rating} out of 5</strong>
+                <p className="public-product-description">{review.comment}</p>
+              </li>)}
+            </ul>
+          </section>
+        )}
+        <ProductSellerSections sellerName={sellerName} opportunities={opportunities.slice(0, 3)} portfolioHref={portfolioHref} />
       </div>
+      {catalog?.products?.length > 0 && (
+        <ProductCatalogSection products={catalog.products} totalProducts={catalog.total} categories={catalog.categories}
+          seller={seller} showRequirement={false} embeddedTitle="More from this seller" />
+      )}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

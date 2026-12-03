@@ -113,7 +113,6 @@ export function FactoryProfileDetails({ seller, byPhotos = false }) {
                   <Building size={18} color="var(--p-primary)" />
                   <div>
                     <h4 className="portfolio-factory-unit-name">{fac.name || `Plant Unit ${idx + 1}`}</h4>
-                    {fac.location && <div className="portfolio-factory-unit-loc">{fac.location}</div>}
                   </div>
                 </div>
                 {fac.size && <div className="portfolio-factory-unit-detail">Floor Space: {fac.size}</div>}

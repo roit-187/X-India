@@ -14,6 +14,9 @@ const steps = [
 
 export default function PortfolioTrustSection({ seller }) {
   const checks = getPortfolioVerificationSignals(seller);
+  const certifications = Array.isArray(seller?.certifications)
+    ? [...new Set(seller.certifications.filter((value) => typeof value === 'string').map((value) => value.trim()).filter(Boolean))]
+    : [];
   const reduceMotion = useReducedMotion();
 
   return (
@@ -41,6 +44,12 @@ export default function PortfolioTrustSection({ seller }) {
               </motion.li>
             ))}
           </ol>
+          {certifications.length > 0 && <>
+            <h3>Certifications</h3>
+            <div className="portfolio-tag-cloud">
+              {certifications.map((certification) => <span className="portfolio-tag-chip" key={certification}>{certification}</span>)}
+            </div>
+          </>}
         </div>
       </div>
     </section>

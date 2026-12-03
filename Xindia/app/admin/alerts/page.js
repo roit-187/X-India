@@ -292,6 +292,13 @@ export default function AdminAlertsPage() {
   const [selected, setSelected] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  useEffect(() => {
+    const record = new URLSearchParams(window.location.search).get('record');
+    if (record && /^[a-f0-9]{24}$/i.test(record)) {
+      setSearchQuery(record);
+      setStatusFilter('');
+    }
+  }, []);
 
   const loadAlerts = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);

@@ -38,6 +38,7 @@ const ROLES = [
 
 const ALL_STANDARD_PERMISSIONS = [
   'manufacturers.edit',
+  'sellers.assist',
   'documents.verify',
   'reviews.moderate',
   'buyers.block',
@@ -58,6 +59,7 @@ const ROLE_COLORS = {
 
 const PRESET_PERMISSIONS = [
   { key: 'manufacturers.edit', label: 'Edit Manufacturer Profiles' },
+  { key: 'sellers.assist', label: 'Assist Sellers in the Admin App' },
   { key: 'documents.verify', label: 'Verify Business Documents' },
   { key: 'reviews.moderate', label: 'Moderate Reviews & Feedback' },
   { key: 'buyers.block', label: 'Suspend & Block Buyers' },

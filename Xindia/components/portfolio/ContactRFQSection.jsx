@@ -6,7 +6,6 @@ import {
   PhoneCall,
   Mail,
   Globe,
-  MapPin,
   FileCheck,
   ShieldCheck,
   Send,
@@ -21,7 +20,7 @@ import { getPlayStoreUrl, getPortfolioBannerVisit, trackPortfolioEvent } from '@
 import PortfolioProductAppActions from './PortfolioProductAppActions';
 import { getPortfolioChatLinks } from '@/lib/portfolioContact';
 
-export default function ContactRFQSection({ seller }) {
+export default function ContactRFQSection({ seller, supportEmail, supportPhone }) {
   const [buyerName, setBuyerName] = useState('');
   const [buyerCompany, setBuyerCompany] = useState('');
   const [buyerPhone, setBuyerPhone] = useState('');
@@ -69,6 +68,7 @@ export default function ContactRFQSection({ seller }) {
 
   const websiteUrl = seller.contact?.website || (seller.website ? seller.website : null);
   const formattedWebsite = websiteUrl && !websiteUrl.startsWith('http') ? `https://${websiteUrl}` : websiteUrl;
+  const dialableSupportPhone = typeof supportPhone === 'string' ? supportPhone.replace(/[^\d+]/g, '') : '';
   // [Finding 13] Allowlist check: only render the link if the URL uses http/https
   // with a valid hostname. Blocks javascript: URIs and other dangerous schemes.
   const isSafeWebsite = formattedWebsite &&
@@ -164,7 +164,7 @@ export default function ContactRFQSection({ seller }) {
         </div>
 
         {/* ─── Main 2-Column Contact & RFQ Grid ───────────────────────────────── */}
-        <PortfolioProductAppActions appUrl={chatLinks?.appUrl} playStoreUrl={chatLinks?.playStoreUrl} sellerSlug={seller.slug} listenForContact inlineForm>
+        <PortfolioProductAppActions appUrl={chatLinks?.appUrl} playStoreUrl={chatLinks?.playStoreUrl} sellerSlug={seller.slug} listenForContact inlineForm showChatButton={false}>
         <motion.div
           className="portfolio-contact-split-grid"
           initial="hidden"
@@ -371,20 +371,26 @@ export default function ContactRFQSection({ seller }) {
             )}
           </div>
 
-          {/* Right Column: Executive Contact Desk & Credentials */}
+          {/* Right Column: XINDIA Support & Seller Credentials */}
           <div className="portfolio-desk-column">
-            {seller.companyOwner && (
-              <div className="portfolio-executive-desk-card">
-                <div className="portfolio-exec-avatar">
-                  <User size={20} color="var(--p-primary)" />
-                </div>
+            <section className="portfolio-rfq-card" aria-labelledby="portfolio-xindia-support">
+              <div className="portfolio-rfq-head">
                 <div>
-                  <div className="portfolio-exec-badge">Executive Management Desk</div>
-                  <div className="portfolio-exec-name">{seller.companyOwner}</div>
-                  <div className="portfolio-exec-role">Business contact</div>
+                  <h3 id="portfolio-xindia-support" className="portfolio-rfq-title">Contact XINDIA</h3>
+                  <p className="portfolio-rfq-desc">XINDIA hosts this seller’s portfolio. Contact us for help using the platform or reporting a problem with this listing. Use the inquiry form to ask the seller about products, pricing, or orders.</p>
                 </div>
               </div>
-            )}
+              <div className="portfolio-channels-list">
+                <a href={`mailto:${supportEmail}`} className="portfolio-channel-card">
+                  <Mail size={17} aria-hidden="true" />
+                  <span className="portfolio-channel-val">{supportEmail}</span>
+                </a>
+                {/^[+]?\d+$/.test(dialableSupportPhone) && <a href={`tel:${dialableSupportPhone}`} className="portfolio-channel-card">
+                  <PhoneCall size={17} aria-hidden="true" />
+                  <span className="portfolio-channel-val">{supportPhone}</span>
+                </a>}
+              </div>
+            </section>
 
             <div className="portfolio-channels-list">
               {isSafeWebsite && (
@@ -406,19 +412,6 @@ export default function ContactRFQSection({ seller }) {
               )}
 
 
-              {seller.address && (
-                <div className="portfolio-channel-card non-clickable">
-                  <div className="portfolio-channel-icon" style={{ background: '#EEF2FF', color: '#6366F1' }}>
-                    <MapPin size={18} />
-                  </div>
-                  <div>
-                    <div className="portfolio-channel-label">Manufacturing Plant Address</div>
-                    <div className="portfolio-channel-val" style={{ fontWeight: 500, fontSize: 13 }}>
-                      {seller.address}
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* GSTIN & Compliance Verification Badge Box */}

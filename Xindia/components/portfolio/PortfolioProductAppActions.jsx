@@ -1,30 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, MessageCircle, X } from 'lucide-react';
 import { trackPortfolioEvent } from '@/lib/portfolioAnalytics';
 import { launchAndroidPortfolioChat } from '@/lib/portfolioContact';
 import PublicProductInquiryForm from './PublicProductInquiryForm';
 import './PortfolioContactActions.css';
 
-export default function PortfolioProductAppActions({ appUrl, playStoreUrl, sellerSlug, productId, product, children, whatsapp, listenForContact = false, inlineForm = false }) {
+export default function PortfolioProductAppActions({ appUrl, playStoreUrl, sellerSlug, productId, product, children, whatsapp, chatLabel = 'Chat with this business', listenForContact = false, inlineForm = false, showChatButton = true }) {
   const [showGetApp, setShowGetApp] = useState(false);
   const [showDirectRfq, setShowDirectRfq] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const cancelLaunch = useRef(null);
   const formRef = useRef(null);
-  const buttonRef = useRef(null);
   const dialogRef = useRef(null);
-
-  useEffect(() => {
-    if (!listenForContact) return;
-    const handleContact = (event) => {
-      if (event.detail?.slug && event.detail.slug !== sellerSlug) return;
-      buttonRef.current?.click();
-    };
-    window.addEventListener('xindia:portfolio-contact', handleContact);
-    return () => window.removeEventListener('xindia:portfolio-contact', handleContact);
-  }, [listenForContact, sellerSlug]);
 
   useEffect(() => {
     if (!showGetApp && !showDirectRfq) return;
@@ -63,12 +52,22 @@ export default function PortfolioProductAppActions({ appUrl, playStoreUrl, selle
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [showGetApp, inlineForm]);
 
-  const promptForApp = () => {
+  const promptForApp = useCallback(() => {
     trackPortfolioEvent(sellerSlug, 'contact_click', productId ? { productId } : {});
     cancelLaunch.current?.();
     cancelLaunch.current = appUrl && playStoreUrl ? launchAndroidPortfolioChat({ appUrl, playStoreUrl }) : null;
     if (!cancelLaunch.current) setShowGetApp(true);
-  };
+  }, [appUrl, playStoreUrl, productId, sellerSlug]);
+
+  useEffect(() => {
+    if (!listenForContact) return;
+    const handleContact = (event) => {
+      if (event.detail?.slug && event.detail.slug !== sellerSlug) return;
+      promptForApp();
+    };
+    window.addEventListener('xindia:portfolio-contact', handleContact);
+    return () => window.removeEventListener('xindia:portfolio-contact', handleContact);
+  }, [listenForContact, promptForApp, sellerSlug]);
 
   const declineApp = () => {
     setShowGetApp(false);
@@ -82,10 +81,10 @@ export default function PortfolioProductAppActions({ appUrl, playStoreUrl, selle
 
   return (
     <>
-      <div className="public-product-actions">
-        <button ref={buttonRef} type="button" className="public-product-primary" onClick={promptForApp}><MessageCircle size={16} /> Chat with this business</button>
+      {(showChatButton || whatsapp) && <div className="public-product-actions">
+        {showChatButton && <button type="button" className="public-product-primary" onClick={promptForApp}><MessageCircle size={16} aria-hidden="true" /> {chatLabel}</button>}
         {whatsapp}
-      </div>
+      </div>}
 
       {showForm && product && <div ref={formRef}><PublicProductInquiryForm product={product} sellerSlug={sellerSlug} /></div>}
       {(inlineForm || showForm) && !product && children && <div ref={formRef}>{children}</div>}

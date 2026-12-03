@@ -5,6 +5,7 @@ import {
   getSellerReviews,
   getSellerOpportunities,
   getSellerDestination,
+  getSystemConfig,
 } from '@/lib/api';
 
 import PortfolioStickyNav from '@/components/portfolio/PortfolioStickyNav';
@@ -52,11 +53,12 @@ export default async function SellerDigitalShowroomPage({ params, searchParams }
   const requestedCategory = typeof searchParams?.category === 'string' && /^[a-f\d]{24}$/i.test(searchParams.category)
     ? searchParams.category.toLowerCase()
     : '';
-  const [productsData, reviewsData, opportunityData, filteredData] = await Promise.all([
+  const [productsData, reviewsData, opportunityData, filteredData, systemConfig] = await Promise.all([
     getSellerProducts(params.slug, { page: 1, limit: 20 }),
     getSellerReviews(params.slug, { page: 1 }),
     getSellerOpportunities(params.slug),
     requestedCategory ? getSellerProducts(params.slug, { category: requestedCategory }) : null,
+    getSystemConfig(),
   ]);
   const opportunities = opportunityData.opportunities || [];
 
@@ -107,7 +109,7 @@ export default async function SellerDigitalShowroomPage({ params, searchParams }
       <OpportunitiesSection opportunities={opportunities} totalPages={opportunityData.totalPages} seller={seller} />
     ) : null,
     factory: <FactorySection seller={seller} />,
-    contact: <ContactRFQSection seller={seller} />,
+    contact: <ContactRFQSection seller={seller} supportEmail={systemConfig?.supportEmail || 'support@xindia.live'} supportPhone={systemConfig?.supportPhone} />,
   };
   const defaultSectionOrder = ['products', 'opportunities', 'overview', 'factory', 'ratings', 'contact'];
   const hiddenSections = new Set(customization.hiddenSections || []);

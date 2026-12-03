@@ -5,7 +5,7 @@ import AdminSidebar from './AdminSidebar';
 import AdminRealtimeAlerts from './AdminRealtimeAlerts';
 import BfcacheReload from '@/components/BfcacheReload';
 
-export default function AdminShell({ children }) {
+export default function AdminShell({ children, mobile = false }) {
   const pathname = usePathname();
   const isLoginPage = pathname === '/admin/login' || (typeof pathname === 'string' && pathname.startsWith('/admin/login/'));
 
@@ -16,6 +16,10 @@ export default function AdminShell({ children }) {
         {children}
       </div>
     );
+  }
+
+  if (mobile || pathname === '/admin/mobile') {
+    return <main className="admin-main" style={{ margin: 0, width: '100%', padding: 14 }}>{children}</main>;
   }
 
   return (

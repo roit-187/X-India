@@ -23,7 +23,7 @@ const SECTIONS = [
   { id: 'contact', label: 'Contact & RFQ', icon: PhoneCall, page: 'catalog' },
 ];
 
-export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalog', totalProducts = 0, totalReviews = 0, totalOpportunities = 0 }) {
+export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalog', totalProducts = 0, totalReviews = 0, totalOpportunities = 0, portfolioHref }) {
   const [activeSection, setActiveSection] = useState('home');
   const [isScrolled, setIsScrolled] = useState(false);
   const portfolioPath = `/p/${encodeURIComponent(seller?.slug || slug || '')}`;
@@ -33,6 +33,7 @@ export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalo
     const handleScroll = () => {
       const scrollY = window.scrollY;
       setIsScrolled(scrollY > 280);
+      if (portfolioHref) return;
 
       // Scroll Spy detection
       const scrollPosition = scrollY + 200;
@@ -45,7 +46,7 @@ export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalo
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [currentPage]);
+  }, [currentPage, portfolioHref]);
 
   // Home and Products stay first and available regardless of seller customization.
   const optionalOrder = seller?.portfolioCustomization?.sectionOrder || [];
@@ -71,6 +72,7 @@ export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalo
   }).map((section) => section.id === 'factory' && !factoryPhotos.length ? { ...section, label: 'Factory' } : section);
 
   const getHref = (section) => {
+    if (portfolioHref) return `${portfolioHref}#${section.id}`;
     if (section.id === 'home') return currentPage === 'catalog' ? '#home' : `${portfolioPath}#home`;
     if (section.id === 'products') return currentPage === 'catalog' ? '#products' : `${portfolioPath}#products`;
     if (section.page === currentPage) return `#${section.id}`;
@@ -80,6 +82,7 @@ export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalo
   };
 
   const handleNavClick = (e, section) => {
+    if (portfolioHref) return;
     const localPage = section.id === 'home'
       ? currentPage === 'home' || currentPage === 'catalog'
       : section.id === 'products'
@@ -107,7 +110,7 @@ export default function PortfolioStickyNav({ seller, slug, currentPage = 'catalo
         <div className="portfolio-dock-tabs">
           {visibleSections.map((sec) => {
             const Icon = sec.icon;
-            const isActive = activeSection === sec.id;
+            const isActive = !portfolioHref && activeSection === sec.id;
 
             let count = null;
             if (sec.id === 'products' && totalProducts > 0) count = totalProducts;

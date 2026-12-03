@@ -54,6 +54,8 @@ async function proxy(request, { params }) {
   const clientIp = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || '';
   const headers = { Authorization: `Bearer ${token}` };
   if (clientIp) headers['X-Forwarded-For'] = clientIp;
+  const assistId = request.headers.get('x-assist-session');
+  if (path.startsWith('mobile/assist/') && assistId) headers['X-Assist-Session'] = assistId;
 
   const init = {
     method: request.method,

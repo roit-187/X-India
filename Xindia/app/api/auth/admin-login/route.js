@@ -12,6 +12,7 @@ if (!process.env.SERVER_API_URL && !process.env.NEXT_PUBLIC_API_URL) {
 export async function POST(request) {
   try {
     const body = await request.json();
+    const loginPath = body.mobile === true ? '/api/v1/admin/mobile/login' : '/api/v1/admin/login';
     const clientIp = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || '';
     const headers = { 'Content-Type': 'application/json' };
     if (clientIp) headers['X-Forwarded-For'] = clientIp;
@@ -19,7 +20,7 @@ export async function POST(request) {
     let res;
     let data;
     try {
-      res = await fetch(`${API_URL}/api/v1/admin/login`, {
+      res = await fetch(`${API_URL}${loginPath}`, {
         method: 'POST',
         headers,
         body: JSON.stringify(body),
@@ -43,7 +44,16 @@ export async function POST(request) {
     // Strip the raw JWT from the client response — it's stored HttpOnly.
     // Return the admin profile (role, username, permissions) so the frontend
     // can persist it for role-based UI without decoding the cookie.
-    const { token: _token, ...rest } = data;
+    if (body.mobile === true && data.success && data.resumeCredential) {
+      cookies().set('admin_mobile_resume', data.resumeCredential, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        path: '/api/auth',
+        maxAge: 30 * 24 * 60 * 60,
+      });
+    }
+    const { token: _token, resumeCredential: _resumeCredential, ...rest } = data;
     return Response.json(rest, { status: res.status });
   } catch (err) {
     return Response.json({ success: false, message: 'Authentication request failed' }, { status: 500 });

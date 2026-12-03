@@ -93,6 +93,7 @@ export async function middleware(request) {
   const adminTokenRaw = request.cookies.get('admin_token')?.value;
   const sellerTokenRaw = request.cookies.get('seller_token')?.value;
   const isSubdomainAdmin = host.startsWith('admin.');
+  const mobileAdmin = request.headers.get('user-agent')?.includes('XindiaAdminMobile/1');
 
   // If accessing via admin subdomain directly at root or login, forward to admin dashboard or admin login
   if (isSubdomainAdmin && (pathname === '/' || pathname === '/login')) {
@@ -105,6 +106,7 @@ export async function middleware(request) {
 
   // ── Admin Area Routing & Security Isolation ──
   if (pathname.startsWith('/admin')) {
+    if (pathname === '/admin/mobile') return noStore(NextResponse.next(), true);
     // Exempt /admin/login from the token requirement so admins can sign in
     if (pathname === '/admin/login') {
       const payload = await verifyAdminToken(adminTokenRaw);
@@ -115,8 +117,8 @@ export async function middleware(request) {
     }
 
     const payload = await verifyAdminToken(adminTokenRaw);
-    if (!payload) {
-      const res = NextResponse.redirect(new URL('/admin/login', request.url));
+    if (!payload || (mobileAdmin && !payload.mobile)) {
+      const res = NextResponse.redirect(new URL(mobileAdmin ? '/admin/mobile' : '/admin/login', request.url));
       res.cookies.delete('admin_token');
       return noStore(res, true);
     }

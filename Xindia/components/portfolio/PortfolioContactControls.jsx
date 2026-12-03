@@ -88,7 +88,7 @@ export function PortfolioContactFeedback({ contact }) {
 export default function PortfolioWhatsAppButton({ sellerSlug, sellerId, sellerName, product, playStoreUrl }) {
   const contact = usePortfolioContact({ sellerSlug, sellerId, sellerName, playStoreUrl });
   return <>
-    <button type="button" className="public-product-primary" onClick={() => contact.reveal('whatsapp', product)} disabled={contact.busy}>
+    <button type="button" className="public-product-primary portfolio-whatsapp-button" onClick={() => contact.reveal('whatsapp', product)} disabled={contact.busy}>
       <MessageCircle size={16} aria-hidden="true" /> WhatsApp
     </button>
     <PortfolioContactFeedback contact={contact} />

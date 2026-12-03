@@ -84,7 +84,14 @@ export default function AdminPaymentsPage() {
   const [loading, setLoading] = useState(true);
 
   // Filter States for Payment Ledger
-  const [activeTab, setActiveTab] = useState('all'); // 'all' | 'seller' | 'buyer' | 'refunds' | 'pending' | 'leads'
+  const [activeTab, setActiveTab] = useState('all');
+  const [notificationRecord, setNotificationRecord] = useState('');
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const record = params.get('record');
+    if (params.get('view') === 'leads') setActiveTab('leads');
+    if (record && /^[a-f0-9]{24}$/i.test(record)) setNotificationRecord(record);
+  }, []); // 'all' | 'seller' | 'buyer' | 'refunds' | 'pending' | 'leads'
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('ALL');
   const [itemType, setItemType] = useState('ALL');
@@ -221,12 +228,20 @@ export default function AdminPaymentsPage() {
       if (leadsSearch.trim()) params.set('search', leadsSearch.trim());
       if (leadsStatus !== 'ALL') params.set('status', leadsStatus);
       if (leadsItemType !== 'ALL') params.set('itemType', leadsItemType);
+      if (notificationRecord) params.set('record', notificationRecord);
 
       const res = await fetch(`/api/admin/payments/leads?${params.toString()}`);
       const data = await res.json();
 
       if (data.success) {
         setLeads(data.leads || []);
+        if (notificationRecord) {
+          const lead = data.leads?.find((item) => item._id === notificationRecord);
+          if (lead) {
+            setSelectedLead(lead);
+            setLeadDetailsModalOpen(true);
+          }
+        }
         setLeadsPagination({
           page: data.page || 1,
           limit: 20,
@@ -245,7 +260,7 @@ export default function AdminPaymentsPage() {
     } finally {
       setLeadsLoading(false);
     }
-  }, [leadsPagination.page, leadsPagination.limit, leadsSearch, leadsStatus, leadsItemType]);
+  }, [leadsPagination.page, leadsPagination.limit, leadsSearch, leadsStatus, leadsItemType, notificationRecord]);
 
   // 3. Fetch Automation Settings
   const fetchAutomation = useCallback(async () => {
@@ -727,6 +742,7 @@ export default function AdminPaymentsPage() {
       {/* ─────────────────────────────────────────────────────────────
           TAB 1: B2B PAYMENT LEADS & CUSTOM QUOTES VIEW
       ───────────────────────────────────────────────────────────── */}
+      {notificationRecord && <button className="admin-btn admin-btn-secondary" onClick={() => { setNotificationRecord(''); setSelectedLead(null); setLeadDetailsModalOpen(false); }}>Show all payment requests</button>}
       {activeTab === 'leads' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           {/* Automation Switch Banner */}

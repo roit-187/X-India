@@ -34,7 +34,6 @@ export default async function SellerPortfolioLayout({ children, params }) {
     url: new URL(`/p/${encodeURIComponent(seller.slug || params.slug)}`, process.env.NEXT_PUBLIC_SITE_URL || 'https://xindia.live').href,
     image: seller.logo,
     description: seller.portfolioAbout || seller.description,
-    address: seller.address,
     aggregateRating: seller.reviewCount > 0 ? {
       '@type': 'AggregateRating',
       ratingValue: seller.rating,

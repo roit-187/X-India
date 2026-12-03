@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ShieldCheck, MapPin, Building2, ExternalLink, PhoneCall } from 'lucide-react';
+import { ShieldCheck, Building2, ExternalLink, PhoneCall } from 'lucide-react';
 import { motion } from 'framer-motion';
 import PortfolioImage from './PortfolioImage';
 import { getPortfolioVerificationSignals } from '@/lib/portfolioTrust';
@@ -86,12 +86,6 @@ export default function PortfolioHeader({ seller }) {
             ))}
           </motion.div>
 
-          {seller.address && (
-            <motion.div variants={itemVariants} className="portfolio-location">
-              <MapPin size={14} color="#94A3B8" />
-              <span>{seller.address}</span>
-            </motion.div>
-          )}
         </div>
       </motion.div>
     </div>

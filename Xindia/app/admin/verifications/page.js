@@ -36,6 +36,11 @@ export default function VerificationQueuePage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState('');
+  const [notificationRecord, setNotificationRecord] = useState('');
+  useEffect(() => {
+    const record = new URLSearchParams(window.location.search).get('record');
+    if (record && /^[a-f0-9]{24}$/i.test(record)) setNotificationRecord(record);
+  }, []);
   const [category, setCategory] = useState('');
   const [sort, setSort] = useState('newest');
 
@@ -135,6 +140,13 @@ export default function VerificationQueuePage() {
       });
       if (search.trim()) params.set('search', search.trim());
       if (category.trim()) params.set('category', category.trim());
+      if (notificationRecord) {
+        params.set('record', notificationRecord);
+        params.set('status', 'all');
+        params.set('page', '1');
+        params.delete('search');
+        params.delete('category');
+      }
 
       const res = await fetch(`/api/admin/verification/queue?${params.toString()}`);
       const data = await res.json();
@@ -155,7 +167,11 @@ export default function VerificationQueuePage() {
     } finally {
       setLoading(false);
     }
-  }, [activeTab, page, search, category, sort, showToast]);
+  }, [activeTab, page, search, category, sort, showToast, notificationRecord]);
+
+  useEffect(() => {
+    if (page !== 1 || search || category || activeTab !== 'pending') setNotificationRecord('');
+  }, [page, search, category, activeTab]);
 
   const loadDocuments = useCallback(async (statusOverride) => {
     setDocsLoading(true);

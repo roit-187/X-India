@@ -1,0 +1,16 @@
+.page { max-width: 640px; margin: 0 auto; padding: 12px 0 24px; color: #142927; }
+.page h1 { font-size: 25px; margin: 0 0 16px; }
+.page h2 { font-size: 17px; margin: 0; }
+.card { background: #fff; border: 1px solid #dce8e2; border-radius: 15px; padding: 16px; margin: 12px 0; display: grid; gap: 12px; min-width: 0; }
+.page label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.page input, .page select, .page textarea { width: 100%; min-height: 42px; padding: 8px; border: 1px solid #a9bdba; border-radius: 6px; background: #fff; color: #142927; font: inherit; }
+.page textarea { min-height: 94px; }
+.page button { border: 0; border-radius: 8px; padding: 11px 14px; background: #11695d; color: #fff; font: inherit; font-weight: 700; }
+.page button:disabled { opacity: .55; }
+.page .secondary { background: #e6f1ee; color: #14483f; }
+.error { background: #fff1f1; color: #8c1f1f; padding: 10px; border-radius: 8px; }
+.status { background: #e6f1ee; padding: 10px; border-radius: 8px; }
+.crop { width: 100%; max-height: 250px; object-fit: contain; background: #f5f7f6; border-radius: 8px; }
+.spec { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+.spec button { grid-column: 2; }
+.page code { display: block; overflow-wrap: anywhere; }

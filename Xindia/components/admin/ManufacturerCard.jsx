@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import Badge from './Badge';
 import Toggle from './Toggle';
 
@@ -14,6 +15,17 @@ export default function ManufacturerCard({
   onInspect,
   onQuickEdit,
 }) {
+  const [canAssist, setCanAssist] = useState(false);
+  useEffect(() => {
+    if (!window.ReactNativeWebView) return;
+    try {
+      const profile = JSON.parse(localStorage.getItem('admin_profile') || '{}');
+      setCanAssist(profile.canAssist === true);
+    } catch {
+      setCanAssist(false);
+    }
+  }, []);
+
   const planVariant = manufacturer.planStatus === 'active' ? 'active'
     : manufacturer.planStatus === 'grace' ? 'grace'
     : manufacturer.planStatus === 'expired' ? 'expired'
@@ -47,6 +59,9 @@ export default function ManufacturerCard({
           >
             Full Edit
           </Link>
+          {canAssist && <Link className="admin-btn admin-btn-primary" href={`/admin/mobile?seller=${manufacturer._id}`}>
+            Assist Seller
+          </Link>}
           {onQuickEdit && canEdit && (
             <button
               className="admin-btn admin-btn-secondary"

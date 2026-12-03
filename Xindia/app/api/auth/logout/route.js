@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const API_URL = process.env.SERVER_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
 export async function POST() {
   const adminToken = cookies().get('admin_token')?.value;
@@ -19,6 +19,20 @@ export async function POST() {
     }
   }
 
+  const resumeCredential = cookies().get('admin_mobile_resume')?.value;
+  if (resumeCredential) {
+    try {
+      const revoked = await fetch(`${API_URL}/api/v1/admin/mobile/revoke-resume`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resumeCredential }),
+      });
+      if (!revoked.ok) throw new Error('Failed to revoke mobile session.');
+    } catch {
+      return Response.json({ success: false, message: 'Could not end the mobile session. Try again.' }, { status: 502 });
+    }
+  }
+  cookies().set('admin_mobile_resume', '', { path: '/api/auth', maxAge: 0 });
   cookies().delete('admin_token');
   cookies().delete('seller_token');
   return Response.json({ success: true });

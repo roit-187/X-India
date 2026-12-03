@@ -1,3 +1,5 @@
+.portfolio-catalogue-layout.public-product-showroom { padding-bottom: 0; background: var(--p-bg); }
+
 .public-product-page {
   min-height: 100vh;
   padding: 40px 20px 72px;
@@ -6,18 +8,26 @@
 }
 
 .public-product-shell {
-  max-width: 1120px;
+  max-width: 1160px;
   margin: 0 auto;
 }
 
-.public-product-back,
-.public-product-seller-link {
-  color: #334155;
-  text-decoration: none;
-  font-weight: 650;
+.public-product-seller-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid var(--p-border);
+  border-radius: 12px;
+  background: #fff;
 }
+.public-product-seller-logo { display: grid; place-items: center; flex: 0 0 46px; height: 46px; overflow: hidden; border-radius: 8px; background: var(--p-bg); color: var(--p-text-muted); }
+.public-product-seller-logo img { width: 100%; height: 100%; object-fit: contain; }
+.public-product-seller-details { display: grid; justify-items: start; gap: 3px; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.public-product-seller-label { color: var(--p-text-muted); font-size: 12px; }
+.public-product-seller-verified { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #047857; }
+.public-product-seller-link { display: inline-flex; align-items: center; gap: 5px; padding: 4px 0; color: var(--p-primary); font-size: 13px; font-weight: 700; text-underline-offset: 3px; }
 
-.public-product-back { display: inline-block; margin-bottom: 24px; }
 .public-product-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(320px, .95fr); gap: 42px; align-items: start; }
 .public-product-image-wrap { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 20px; background: #fff; }
 .public-product-image { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; }
@@ -25,16 +35,17 @@
 .public-product-info { padding: 10px 0; }
 .public-product-eyebrow { color: #64748b; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
 .public-product-info h1 { margin: 10px 0 12px; font-size: clamp(30px, 4vw, 46px); line-height: 1.1; }
-.public-product-seller, .public-product-meta, .public-product-app-note { color: #64748b; }
+.public-product-meta, .public-product-app-note { color: #64748b; }
 .public-product-price { margin-top: 24px; font-size: 27px; font-weight: 750; }
 .public-product-price span { color: #64748b; font-size: 15px; font-weight: 500; }
 .public-product-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 8px; }
 .public-product-primary, .public-product-secondary { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; padding: 0 18px; border-radius: 10px; font-weight: 700; text-decoration: none; }
 .public-product-primary { background: #0f172a; color: #fff; }
+.public-product-showroom .public-product-actions .portfolio-whatsapp-button { background: #047857; }
+.public-product-showroom .public-product-actions .portfolio-whatsapp-button:hover:not(:disabled) { background: #065f46; }
 .public-product-secondary { border: 1px solid #cbd5e1; background: #fff; color: #0f172a; }
 .public-product-info h2 { margin: 32px 0 8px; font-size: 20px; }
 .public-product-description { color: #475569; line-height: 1.7; white-space: pre-line; }
-.public-product-seller-link { display: inline-block; margin-top: 16px; }
 .public-product-inquiry { display: grid; gap: 12px; margin-top: 28px; padding: 20px; border: 1px solid #e2e8f0; border-radius: 16px; background: #fff; }
 .public-product-inquiry h2 { margin: 0 0 4px; }
 .public-product-inquiry label { display: grid; gap: 6px; color: #334155; font-size: 13px; font-weight: 650; }
@@ -63,10 +74,34 @@
 .public-product-variant { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 9px; background: #f8fafc; color: #334155; font-size: 12px; }
 .public-product-variant strong { color: #0f172a; }
 .public-product-variant small { color: #b91c1c; }
+.public-product-variant-entry { border-radius: 9px; background: var(--p-bg); overflow-wrap: anywhere; }
+.public-product-variant-entry .public-product-variant { flex-wrap: wrap; }
+.public-product-variant-options { margin-bottom: 12px; font-size: 13px; }
+.public-product-variant-options ul, .public-product-variant-photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.public-product-variant-options ul { list-style: none; padding: 0; margin: 6px 0 0; }
+.public-product-variant-options li { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--p-border); border-radius: 8px; }
+.public-product-variant-photos { padding: 0 12px 12px; }
+.public-product-variant-photo { display: block; width: 56px; height: 56px; object-fit: contain; border-radius: 5px; }
 .public-product-sample { border-color: #fde68a; background: #fffbeb; }
 .public-product-sample p { margin: 0; color: #854d0e; font-size: 13px; }
-.public-product-description-image { display: block; width: 100%; height: auto; margin-top: 12px; border-radius: 10px; }
+.public-product-detail-section { margin: 0; padding: 0; }
+.public-product-detail-copy { padding: 20px 0; }
+.public-product-detail-copy h2 { margin: 0 0 12px; font-size: 17px; }
+.public-product-detail-copy .public-product-description { margin: 0; }
+.public-product-description-image { display: block; width: 100%; height: auto; margin: 0; border: 0; border-radius: 0; }
 .public-product-actions button { gap: 8px; font: inherit; cursor: pointer; }
+.public-product-review-list { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; list-style: none; margin: 0; padding: 0 0 8px; }
+.public-product-review-list li { flex: 0 0 min(82%, 320px); scroll-snap-align: start; padding: 12px; border-radius: 9px; background: var(--p-bg); overflow-wrap: anywhere; }
+.public-product-review-list strong { display: block; margin-bottom: 4px; }
+.public-product-catalogue { padding-bottom: 48px; }
+.public-product-catalogue-title { margin: 0 0 16px; font-size: clamp(21px, 2.5vw, 26px); line-height: 1.25; font-weight: 800; color: var(--p-text); }
+.public-product-catalogue .portfolio-catalogue-categories { text-align: left; }
+.public-product-category-label { margin: 0 0 10px; color: var(--p-text-muted); font-size: 14px; font-weight: 650; }
+.public-product-related-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.public-product-related-grid a { display: block; height: 100%; overflow: hidden; border: 1px solid var(--p-border); border-radius: 10px; color: var(--p-text-med); text-decoration: none; }
+.public-product-related-grid a:hover { border-color: var(--p-primary); }
+.public-product-related-grid :is(img, .portfolio-media-placeholder) { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: var(--p-bg); }
+.public-product-related-grid a > span { display: block; padding: 10px; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
 
 @media (max-width: 760px) {
   .public-product-page { padding: 24px 16px 52px; }
